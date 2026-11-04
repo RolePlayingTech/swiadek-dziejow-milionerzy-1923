@@ -70,6 +70,18 @@ export default function MintGuillotineClimax({
 
   return (
     <div className="archival-frame relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#17120e] via-[#0e0b09] to-[#12161b] p-5 sm:p-8">
+      {/* Eager preloader so coin obverse/reverse & 1924 note appear in 0ms upon pulling the guillotine */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0"
+      >
+        <img src={zloty1924RewersImage} alt="" loading="eager" decoding="sync" />
+        <img src={zloty1924AwersImage} alt="" loading="eager" decoding="sync" />
+        {zloty1924NoteImage && (
+          <img src={zloty1924NoteImage} alt="" loading="eager" decoding="sync" />
+        )}
+      </div>
+
       <div className="text-center max-w-2xl mx-auto mb-6">
         <span className="inline-flex items-center gap-1.5 rounded-xl sm:rounded-full border border-[#f0c878]/40 bg-[#d4a054]/15 px-3.5 py-1 text-[11px] font-mono uppercase tracking-[0.2em] text-[#f0c878]">
           <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />

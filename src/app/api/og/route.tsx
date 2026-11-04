@@ -5,7 +5,7 @@ const PERSONA_LABELS: Record<string, string> = {
   slusarz: "Ślusarz fabryczny z Woli",
   nauczycielka: "Nauczycielka szkoły powszechnej",
   subiekt: "Subiekt handlowy z Marszałkowskiej",
-  kolejarz: "Kolejarz węzła warszawskiego PKP",
+  kolejarz: "Kolejarz węzła warszawskiego",
 };
 
 export async function GET(req: NextRequest) {
@@ -94,7 +94,11 @@ export async function GET(req: NextRequest) {
             }}
           >
             {hasResult
-              ? `${signer ? `${signer}: ` : ""}Ocaliłem ${saved}% siły nabywczej w piekle 35 715% hiperinflacji`
+              ? `${signer ? `${signer}: ` : ""}${
+                  pKey === "nauczycielka" || role.toLowerCase().includes("nauczycielka")
+                    ? "Ocaliłam"
+                    : "Ocaliłem"
+                } ${saved}% siły nabywczej w piekle 35 715% hiperinflacji`
               : "Milionerzy bez Chleba: Gorączka 1923–1924"}
           </div>
           <div
@@ -105,7 +109,7 @@ export async function GET(req: NextRequest) {
             }}
           >
             {hasResult
-              ? `${role} · Archetyp: ${arch}${zloty > 0 ? ` · ${zloty} zł w kruszcu 1924` : ""}`
+              ? `${role} · Archetyp: ${arch}${zloty > 0 ? ` · ${zloty} zł w parytecie złotym 1924` : ""}`
               : "Czy przetrwałbyś tydzień, w którym 1 dolar skoczył do 10 125 000 marek polskich?"}
           </div>
         </div>
