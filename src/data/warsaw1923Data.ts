@@ -105,6 +105,13 @@ export interface Persona1923 {
   hourlyNov2026Pln: number;
   payFrequencyNote: string;
   primaryWageSource: string;
+  /** Cechy mechaniczne odróżniające rozgrywkę tą rolą w Akcie 2 */
+  isFeminine?: boolean;
+  gameplayTraitBadge: string;
+  hesitationIntervalMs: number;
+  cashTrapExtraPenaltyPct: number;
+  realAssetBonusPct: number;
+  roleHintsByDilemma: Record<string, string>;
   workTimeBasket: WorkTimeComparisonItem[];
 }
 
@@ -188,8 +195,11 @@ export interface ArchivalAssetMeta {
   year: string;
   authorOrInstitution: string;
   license: string;
+  licenseUrl?: string;
   legalBasis: string;
   sourceUrl: string;
+  rewersSrc?: string;
+  awersSrc?: string;
   width: number;
   height: number;
 }
@@ -232,7 +242,7 @@ export const REFORM_PARITY_1924 = {
   /** Roczny wzrost kosztów utrzymania w Warszawie w 1923 r. wg Komisji przy GUS (%) */
   warsaw1923AnnualCostOfLivingRisePct: 35_715,
   /** Orientacyjna cena 1 grama czystego złota NBP / rynek kruszcowy w Polsce w XI 2026 r. (PLN/g) do przeliczeń edukacyjnych */
-  goldGramPln2026Approx: 365,
+  goldGramPln2026Approx: 500,
 } as const;
 
 /**
@@ -248,9 +258,10 @@ export const ARCHIVAL_ASSETS: Record<string, ArchivalAssetMeta> = {
     year: "1923",
     authorOrInstitution:
       "Polska Krajowa Kasa Pożyczkowa (reprodukcja: Gabinet Numizmatyczny Damian Marciniak / Wikimedia Commons)",
-    license: "CC BY-SA 4.0 / Domena Publiczna (art. 4 PrAut)",
+    license: "CC BY-SA 4.0 / Domena Publiczna (art. 4 pkt 2 PrAut)",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
     legalBasis:
-      "Urzędowy znak pieniężny PKKP w Domenie Publicznej (art. 4 pkt 1 PrAut); skan numizmatyczny udostępniony na CC BY-SA 4.0",
+      "Urzędowy znak pieniężny PKKP w Domenie Publicznej (art. 4 pkt 2 PrAut); skan numizmatyczny udostępniony na CC BY-SA 4.0",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:500000_marek_polskich_1923_awers.jpg",
     width: 1280,
     height: 662,
@@ -263,9 +274,10 @@ export const ARCHIVAL_ASSETS: Record<string, ArchivalAssetMeta> = {
     year: "1923",
     authorOrInstitution:
       "Polska Krajowa Kasa Pożyczkowa (reprodukcja: Gabinet Numizmatyczny Damian Marciniak / Wikimedia Commons)",
-    license: "CC BY-SA 4.0 / Domena Publiczna (art. 4 PrAut)",
+    license: "CC BY-SA 4.0 / Domena Publiczna (art. 4 pkt 2 PrAut)",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
     legalBasis:
-      "Urzędowy znak pieniężny PKKP w Domenie Publicznej (art. 4 pkt 1 PrAut); skan numizmatyczny udostępniony na CC BY-SA 4.0",
+      "Urzędowy znak pieniężny PKKP w Domenie Publicznej (art. 4 pkt 2 PrAut); skan numizmatyczny udostępniony na CC BY-SA 4.0",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:5000000_marek_polskich_1923_awers.jpg",
     width: 1280,
     height: 622,
@@ -277,8 +289,9 @@ export const ARCHIVAL_ASSETS: Record<string, ArchivalAssetMeta> = {
     title: "Banknot 10 000 000 marek polskich PKKP (20 listopada 1923 r., awers)",
     year: "1923",
     authorOrInstitution: "Polska Krajowa Kasa Pożyczkowa (proj. Wacław Borowski) / Wikimedia Commons",
-    license: "Public domain",
-    legalBasis: "Domena Publiczna (art. 4 pkt 1 PrAut — urzędowy znak pieniężny RP)",
+    license: "Domena Publiczna",
+    licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+    legalBasis: "Domena Publiczna (art. 4 pkt 2 PrAut — urzędowy znak pieniężny RP)",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:10_mln_PKKP.jpg",
     width: 1280,
     height: 556,
@@ -290,8 +303,9 @@ export const ARCHIVAL_ASSETS: Record<string, ArchivalAssetMeta> = {
     title: "Bilet Banku Polskiego 1 złoty (druk z datą 1919 r., w obiegu od 28 IV 1924 r.)",
     year: "1924 (druk 1919)",
     authorOrInstitution: "Bank Polski SA / Wikimedia Commons",
-    license: "Public domain",
-    legalBasis: "Domena Publiczna (art. 4 pkt 1 PrAut — urzędowy znak pieniężny Banku Polskiego)",
+    license: "Domena Publiczna",
+    licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+    legalBasis: "Domena Publiczna (art. 4 pkt 2 PrAut — urzędowy znak pieniężny Banku Polskiego)",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:1zloty-1919.jpg",
     width: 1082,
     height: 1440,
@@ -299,13 +313,17 @@ export const ARCHIVAL_ASSETS: Record<string, ArchivalAssetMeta> = {
   moneta2zlote: {
     id: "moneta-2-zlote-1924",
     src: "/milionerzy-1923/archiwum/moneta-2-zlote-1924.jpg",
+    rewersSrc: "/milionerzy-1923/archiwum/moneta-2-zlote-1924-rewers.png",
+    awersSrc: "/milionerzy-1923/archiwum/moneta-2-zlote-1924-awers.png",
     publicPath: "/archiwum/moneta-2-zlote-1924.jpg",
-    title: "Srebrna moneta 2 złote 1924 „Żniwiarka” (proj. prof. Tadeusz Breyer, Ag 750)",
-    year: "1924",
-    authorOrInstitution: "Skarb Państwa RP / Mennica Paryska (fot. Janek232 / Wikimedia Commons)",
-    license: "CC BY-SA 4.0 / Domena Publiczna (art. 4 PrAut)",
+    title:
+      "Srebrna moneta 2 złote 1924 „Żniwiarka” (rewers proj. Tadeusz Breyer, awers proj. Edmund Bartłomiejczyk, Ag 750)",
+    year: "1924 (obieg od I 1925)",
+    authorOrInstitution: "Skarb Państwa RP / Mennica Paryska (fot. Janeczkas / Wikimedia Commons)",
+    license: "CC BY-SA 4.0 / Domena Publiczna (art. 4 pkt 2 PrAut)",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
     legalBasis:
-      "Wizerunek urzędowej monety RP w Domenie Publicznej (art. 4 PrAut); fotografia numizmatyczna na licencji CC BY-SA 4.0",
+      "Wizerunek urzędowej monety RP w Domenie Publicznej (art. 4 pkt 2 PrAut); fotografia numizmatyczna na licencji CC BY-SA 4.0 (Janeczkas — wyodrębniono tarcze awersu i rewersu)",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:2_zlote_1924_rog_i_pochodnia.jpg",
     width: 800,
     height: 438,
@@ -316,8 +334,9 @@ export const ARCHIVAL_ASSETS: Record<string, ArchivalAssetMeta> = {
     publicPath: "/archiwum/wladyslaw-grabski-1925.jpg",
     title: "Premier i Minister Skarbu Władysław Grabski (zakład fot. A. Masłowskiego, ok. 1925 r.)",
     year: "ok. 1924–1925",
-    authorOrInstitution: "Biblioteka Narodowa / Polona (sygn. F.71667/II) / Wikimedia Commons",
-    license: "Public domain",
+    authorOrInstitution: "Biblioteka Narodowa / Polona (sygn. F.1434/III) / Wikimedia Commons",
+    license: "Domena Publiczna",
+    licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
     legalBasis: "Domena Publiczna (zbiory Biblioteki Narodowej / Polona)",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Wladyslaw_Grabski_ca_1925_(772758).jpg",
     width: 958,
@@ -327,10 +346,11 @@ export const ARCHIVAL_ASSETS: Record<string, ArchivalAssetMeta> = {
     id: "warszawa-chlodna-1923",
     src: "/milionerzy-1923/archiwum/warszawa-chlodna-1923.jpg",
     publicPath: "/archiwum/warszawa-chlodna-1923.jpg",
-    title: "Ulica Chłodna i stragany targowe w Warszawie w drodze ku Kercelakowi (lata 20. XX w.)",
+    title: "Ulica Chłodna w Warszawie z tramwajem miejskim w drodze ku Kercelakowi (lata 20. XX w.)",
     year: "ok. 1922–1925",
     authorOrInstitution: "Fot. Zdzisław Marcinkowski (1880–1944) / Wikimedia Commons",
-    license: "Public domain",
+    license: "Domena Publiczna",
+    licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
     legalBasis: "Domena Publiczna (autor Zdzisław Marcinkowski zmarł w 1944 r. — ponad 70 lat temu)",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Ulica_Ch%C5%82odna_w_Warszawie_w_latach_20.jpg",
     width: 1280,
@@ -343,7 +363,8 @@ export const ARCHIVAL_ASSETS: Record<string, ArchivalAssetMeta> = {
     title: "Plac Bankowy i gmach Ministerstwa Skarbu w Warszawie (lata 20. XX w.)",
     year: "ok. 1922–1925",
     authorOrInstitution: "Fot. Zdzisław Marcinkowski (1880–1944) / Wikimedia Commons",
-    license: "Public domain",
+    license: "Domena Publiczna",
+    licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
     legalBasis: "Domena Publiczna (autor Zdzisław Marcinkowski zmarł w 1944 r. — ponad 70 lat temu)",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Plac_Bankowy_w_Warszawie_w_latach_20.jpg",
     width: 1280,
@@ -714,6 +735,20 @@ export const PERSONAS_1923: Persona1923[] = [
       "Wypłata tygodniowa (w każdą sobotę): śr. 1 168 500 mkp dziennie w XI 1923 r. (931 000 mkp w I poł. i 1 406 000 mkp w II poł. listopada).",
     primaryWageSource:
       "Wiadomości Statystyczne GUS R. I nr 4 (XII 1923), s. 1 (płace rzemieślnika w przemyśle metalowym w Warszawie) oraz R. II nr 9 (1924), s. 6–7.",
+    gameplayTraitBadge: "Wypłata tygodniowa + dodatek GUS: wolniejsze topnienie gotówki i +3% przy zakupach towarowych",
+    hesitationIntervalMs: 8200,
+    cashTrapExtraPenaltyPct: 0,
+    realAssetBonusPct: 3,
+    roleHintsByDilemma: {
+      "october-payday-gate":
+        "Perspektywa Woli: Jako metalowiec z „Lilpopa” dostajesz pieniądze co sobotę, a żony robotników czekają pod bramą przy Bema z wózkami na węgiel.",
+      "mala-ziemianska-and-loan":
+        "Perspektywa Woli: Koledzy z odlewni przestrzegają przed rewersami w markach — w cechu metalowców liczy się już tylko kwintal żyta lub tona węgla.",
+      "bloody-tuesday-november-strike":
+        "Perspektywa Woli: Związek metalowców prowadzi na Woli własną spółdzielnię spożywców i ma bezpośredni kontakt z gospodarzami spod Ożarowa.",
+      "december-10m-note-and-turning-point":
+        "Perspektywa Woli: Majster ostrzega, że prasy PKKP będą jeszcze tłoczyć marki przez cały styczeń — zabezpiecz opał do lutego.",
+    },
     workTimeBasket: buildPersonaBasket(146_062.5, 1.1, 36.9),
   },
   {
@@ -738,6 +773,21 @@ export const PERSONAS_1923: Persona1923[] = [
       "Wypłata miesięczna z góry 1. dnia miesiąca (+ doraźne zaliczki drożyźniane w połowie miesiąca) z 20% dodatkiem stołecznym dla m.st. Warszawy.",
     primaryWageSource:
       "Dz.U. 1923 nr 116 poz. 924 (Ustawa z 9 X 1923 r. o uposażeniu funkcjonarjuszów państwowych) + poz. 937; Wiadomości Statystyczne GUS R. II nr 11 (1924), s. 8.",
+    isFeminine: true,
+    gameplayTraitBadge: "Pensja raz w miesiącu z góry: surowsza kara (-5%) za trzymanie gotówki, +2% w spółdzielni i obligacjach złotych",
+    hesitationIntervalMs: 5600,
+    cashTrapExtraPenaltyPct: -5,
+    realAssetBonusPct: 2,
+    roleHintsByDilemma: {
+      "october-payday-gate":
+        "Perspektywa Powiśla: Kolejna pełna pensja nauczycielska dopiero 1 listopada! Jeśli zostawisz marki w szufladzie lub w PKO, w trzecim tygodniu miesiąca zabraknie na opał.",
+      "mala-ziemianska-and-loan":
+        "Perspektywa Powiśla: W pokoju nauczycielskim starsza koleżanka pokazuje przedwojenną książeczkę oszczędnościową — stopniała do ceny zeszytu szkolnego.",
+      "bloody-tuesday-november-strike":
+        "Perspektywa Powiśla: Rodzice uczniów z Powiśla organizują samopomoc i wspólne zakupy ziemniaków bezpośrednio z wozów za rogatkami.",
+      "december-10m-note-and-turning-point":
+        "Perspektywa Powiśla: Czytasz w Dzienniku Ustaw z 6 XII 1923 r. o wprowadzeniu stałego miernika „franka złotego” (0,2903 g złota).",
+    },
     workTimeBasket: buildPersonaBasket(119_875, 1.21875, 34.52),
   },
   {
@@ -762,13 +812,27 @@ export const PERSONAS_1923: Persona1923[] = [
       "Wypłata dwutygodniowa (1. i 15. dnia miesiąca) + drobna prowizja od utargu sklepowego.",
     primaryWageSource:
       "Wiadomości Statystyczne GUS R. I nr 4 (XII 1923), s. 1 (płace pracowników handlowych i biurowych w Warszawie) oraz R. II nr 9 (1924), s. 6–7.",
+    gameplayTraitBadge: "Wgląd w cedułę giełdową przy Królewskiej: +4% premii przy walucie, wekslach i mierniku złotym",
+    hesitationIntervalMs: 6800,
+    cashTrapExtraPenaltyPct: -2,
+    realAssetBonusPct: 4,
+    roleHintsByDilemma: {
+      "october-payday-gate":
+        "Perspektywa Marszałkowskiej: Twój pryncypał co wieczór wymienia cały dzienny utarg u zaufanego kantoru i ani jednej marki nie zostawia w kasie na noc.",
+      "mala-ziemianska-and-loan":
+        "Perspektywa Marszałkowskiej: Widzisz na własne oczy, jak hurtownicy tekstylni biorą towar na 30-dniowy weksel markowy, a sprzedają go za ekwiwalent dolara.",
+      "bloody-tuesday-november-strike":
+        "Perspektywa Marszałkowskiej: Wszystkie magazyny przy Marszałkowskiej spuszczają żaluzje z napisem „REMANENT” — kupowanie dziś za marki u ulicznych pośredników to pewna strata.",
+      "december-10m-note-and-turning-point":
+        "Perspektywa Marszałkowskiej: Na giełdzie przy Królewskiej szepczą, że w styczniu nowy rząd rzuci rezerwy walutowe przeciw spekulantom grającym na dalszy krach marki!",
+    },
     workTimeBasket: buildPersonaBasket(120_000, 1.05, 30.95),
   },
   {
     id: "kolejarz",
-    title: "Kolejarz węzła warszawskiego PKP",
-    subtitle: "Starszy konduktor ruchu · Węzeł Warszawa Główna – Praga",
-    workplaceAndDistrict: "Polskie Koleje Państwowe, Dworzec Główny (Wiedeński) przy Al. Jerozolimskich",
+    title: "Kolejarz węzła warszawskiego",
+    subtitle: "Starszy konduktor ruchu · Warszawska Dyrekcja Kolei Państwowych",
+    workplaceAndDistrict: "Koleje Państwowe (MKŻ), Dworzec Główny (dawny Wiedeński) przy Al. Jerozolimskich",
     historicalDescription:
       "Obsługujesz pociągi dalekobieżne między Warszawą, Zagłębiem a Krakowem. Państwowe koleje przynoszą gigantyczny deficyt, bo taryfy przewozowe nie nadążają za ceną węgla i stali, a rząd Witosa odmawia pełnej waloryzacji Waszych pensji. Gdy w listopadzie 1923 r. stajecie do strajku o chleb, gabinet ogłasza militaryzację kolei i sądy doraźne.",
     swiadekIntroQuote:
@@ -783,9 +847,23 @@ export const PERSONAS_1923: Persona1923[] = [
     hourlyJun1924Zloty: 1.15,
     hourlyNov2026Pln: 39.29,
     payFrequencyNote:
-      "Wypłata miesięczna z kas dyrekcji PKP + dodatki kilometrowe i opałowe (w XI 1923 r. objęty dekretem o militaryzacji kolei).",
+      "Wypłata miesięczna z kas Warszawskiej Dyrekcji Kolei Państwowych + dodatki godzinowe drużyn konduktorskich (w XI 1923 r. objęty militaryzacją kolei).",
     primaryWageSource:
-      "Dz.U. 1923 nr 114 poz. 913 / poz. 1142; Dz.U. 1923 nr 116 poz. 924; Rocznik Statystyki RP 1924, GUS (etat i uposażenia PKP).",
+      "Dz.U. 1923 nr 116 poz. 924 i nr 117 poz. 937; Dz.U. 1923 nr 113 poz. 908–909 (drużyny konduktorskie) oraz nr 137 poz. 1142; Rocznik Statystyki RP 1924, GUS (koleje państwowe).",
+    gameplayTraitBadge: "Służba w ruchu kolejowym: +4% premii przy opale, wymianie podmiejskiej i solidarności strajkowej",
+    hesitationIntervalMs: 6500,
+    cashTrapExtraPenaltyPct: -3,
+    realAssetBonusPct: 4,
+    roleHintsByDilemma: {
+      "october-payday-gate":
+        "Perspektywa Dworca Głównego: Maszyniści z parowozowni na Pradze od tygodni ładują każdą wolną markę w węgiel i słoninę przywożoną z linii siedleckiej.",
+      "mala-ziemianska-and-loan":
+        "Perspektywa Dworca Głównego: Kasy biletowe co tydzień zmieniają taryfę przewozową — pożyczka bez przelicznika na żyto lub węgiel stopnieje przed grudniem.",
+      "bloody-tuesday-november-strike":
+        "Perspektywa Dworca Głównego: To Twój własny węzeł kolejowy został zmilitaryzowany! Solidarność związku ZZK i wymiana towarowa na linii podmiejskiej ratują rodziny kolejarzy.",
+      "december-10m-note-and-turning-point":
+        "Perspektywa Dworca Głównego: Nowy gabinet Grabskiego zapowiada natychmiastową przebudowę budżetu kolei — nie graj na ślepo przeciw stabilizacji.",
+    },
     workTimeBasket: buildPersonaBasket(110_000, 1.15, 39.29),
   },
 ];
@@ -928,7 +1006,7 @@ export const STREET_DILEMMAS_1923: StreetDilemma1923[] = [
       "Wstrząs polityczny! Rząd Witosa militaryzuje koleje i wprowadza sądy doraźne, PPS i związki zawodowe ogłaszają strajk powszechny. Z Krakowa nadchodzą dramatyczne depesze o walkach ulicznych przy ul. Dunajewskiego i Domu Robotniczym: ginie 18 robotników i 14 żołnierzy (ułanów), a tłum rozbraja samochód pancerny „Dziadek”. W Warszawie kupcy spuszczają żelazne rolety z kartką „REMANENT”, a podwarszawscy chłopi odmawiają przyjmowania papierowych marek za żywność!",
     archivalImageSrc: ARCHIVAL_ASSETS.warszawaChlodna.src,
     archivalImageCaption:
-      "Ulica Chłodna i otwarte stragany targowe w Warszawie w latach 20. XX w. (fot. Zdzisław Marcinkowski) — w dniach strajku listopadowego chłopi żądali za ziemniaki i słoninę wymiany towarowej.",
+      "Ulica Chłodna w Warszawie z tramwajem miejskim i dorożkami na arterii prowadzącej ku Kercelakowi (fot. Zdzisław Marcinkowski, lata 20. XX w.) — w dniach strajku listopadowego chłopi pod rogatkami żądali wymiany towarowej.",
     usdContextMkp: 2_450_000,
     breadContextMkp: 68_000,
     options: [
@@ -1070,14 +1148,14 @@ export const GRABSKI_LEVERS_1924: GrabskiLever1924[] = [
     id: "property-tax-and-pkp-reform",
     pillarNumber: 2,
     dateLabel: "Styczeń – Kwiecień 1924",
-    title: "Filar II: Podatek Majątkowy (1 mld fr. zł), Waloryzacja Danin i Cięcie Deficytu PKP",
+    title: "Filar II: Podatek Majątkowy (1 mld fr. zł), Waloryzacja Danin i Cięcie Deficytu Kolei",
     subtitle: "Przerwanie pętli Olivery-Tanziego i zbilansowanie budżetu własnymi siłami",
     legalActCitation: "Dz.U. 1923 nr 94 poz. 746, nr 127 poz. 1044 oraz Dz.U. 1924 nr 35 poz. 366",
     eliPdfUrl: "https://api.sejm.gov.pl/eli/acts/DU/1924/366/text.pdf",
     problemBefore:
-      "Skarb Państwa bankrutował przez opóźnienie poboru podatków w tracącej wartość marce (efekt Olivery-Tanziego), a ponad połowę całego deficytu budżetowego Rzeczypospolitej pochłaniała dopłata do Polskich Kolei Państwowych.",
+      "Skarb Państwa bankrutował przez opóźnienie poboru podatków w tracącej wartość marce (efekt Olivery-Tanziego), a ponad połowę całego deficytu budżetowego Rzeczypospolitej pochłaniała dopłata do kolei państwowych.",
     grabskiAction:
-      "Bezwzględnie wyegzekwował raty nadzwyczajnego podatku majątkowego (uchwalonego na 1 miliard franków złotych od ziemiaństwa, przemysłu i kupiectwa), przeliczył wszystkie podatki na złoto, zreorganizował PKP w samowystarczalne przedsiębiorstwo i wprowadził nowe monopole skarbowe (spirytusowy i tytoniowy).",
+      "Bezwzględnie wyegzekwował raty nadzwyczajnego podatku majątkowego (uchwalonego na 1 miliard franków złotych od ziemiaństwa, przemysłu i kupiectwa), przeliczył wszystkie podatki na złoto, skomercjalizował koleje państwowe (wyodrębniając ich budżet ze Skarbu) i wprowadził nowe monopole skarbowe (spirytusowy i tytoniowy).",
     measurableEffect:
       "Przychody z samego podatku majątkowego przyniosły w 1924 r. blisko 199 mln złotych w twardej walucie i kruszcu, dając Skarbowi pomost finansowy do zrównoważenia budżetu bez zagranicznej pożyczki.",
     socialCostNote:
@@ -1251,33 +1329,33 @@ export const SURVIVAL_ARCHETYPES: SurvivalArchetype[] = [
     id: "zelazny-subskrybent",
     minSavedPct: 95,
     title: "Żelazny Subskrybent Banku Polskiego",
-    subtitle: "Ocaliłeś kapitał w węglu, życie i złocie — bez hazardu na górce spekulacyjnej",
+    subtitle: "Kapitał ocalony w węglu, życie i złocie — bez hazardu na górce spekulacyjnej",
     swiadekVerdict:
-      "Przeszedłeś przez warszawską jesień 1923 roku z chłodnym okiem starego kupca i obywatelskim instynktem. Twój portfel dotrwał do 28 kwietnia 1924 roku w pełnej sile kruszcu.",
+      "Przejście przez warszawską jesień 1923 roku z chłodnym okiem starego kupca i obywatelskim instynktem. Twój portfel dotrwał do 28 kwietnia 1924 roku w pełnej sile parytetu złota.",
   },
   {
     id: "przezorny-warszawiak",
     minSavedPct: 72,
     title: "Przezorny Gospodarz z Woli i Śródmieścia",
-    subtitle: "Obroniłeś spiżarnię i większość pensji przed pożarem papierowej marki",
+    subtitle: "Spiżarnia i większość pensji obronione przed pożarem papierowej marki",
     swiadekVerdict:
-      "Choć listopadowe strajki i styczniowy szczyt uszczknęły część Twojej wypłaty, nie dałeś się złapać na nominalną iluzję i powitałeś srebrną „Żniwiarkę” z bezpiecznym zapasem.",
+      "Choć listopadowe strajki i styczniowy szczyt uszczknęły część Twojej wypłaty, udało się uniknąć nominalnej iluzji i powitać nowego Złotego z bezpiecznym zapasem.",
   },
   {
     id: "rozbitek-goraczki",
     minSavedPct: 42,
     title: "Poturbowany Świadek Jesiennej Gorączki",
-    subtitle: "Połowę Twojego dorobku pochłonęły opóźnione indeksacje i wahania giełdy",
+    subtitle: "Połowę dorobku pochłonęły opóźnione indeksacje i wahania giełdy",
     swiadekVerdict:
-      "Przeżyłeś to, czego doświadczyła większość warszawskich rodzin jesienią 1923 roku: nim dobiegłeś z kasą na targ, ołówek kopiowy przekreślał wczorajsze ceny.",
+      "To los, którego doświadczyła większość warszawskich rodzin jesienią 1923 roku: nim dobiegło się z wypłatą na targ, ołówek kopiowy przekreślał wczorajsze ceny.",
   },
   {
     id: "ofiara-iluzji-markowej",
     minSavedPct: 0,
     title: "Ofiara Iluzji „Marka Równa Marce”",
-    subtitle: "Zaufałeś papierowym milionom i książeczce PKO w środku hiperinflacji 35 715%",
+    subtitle: "Zaufanie do papierowych milionów i książeczki PKO w środku hiperinflacji 35 715%",
     swiadekVerdict:
-      "Uczciwość bez znajomości praw pieniądza kosztowała w 1923 roku utratę dorobku pokoleń. Dopiero ustawa waloryzacyjna Lex Zoll z maja 1924 r. zwróci Ci drobny ułamek strat.",
+      "Uczciwość bez znajomości praw pieniądza kosztowała w 1923 roku utratę dorobku pokoleń. Dopiero ustawa waloryzacyjna Lex Zoll z maja 1924 r. zwróci drobny ułamek strat.",
   },
 ];
 

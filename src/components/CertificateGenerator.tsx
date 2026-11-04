@@ -1,20 +1,23 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Share2, Check, Sparkles } from "lucide-react";
+import { Download, Share2, Check, Sparkles, UserCheck } from "lucide-react";
 
 export interface CertificateData {
   personaTitle: string;
   personaId: string;
+  isFeminine?: boolean;
   savedPct: number;
   archetypeTitle: string;
   archetypeSubtitle: string;
   zloty1924Equivalent: number;
   goldGrams: number;
   modernPlnGoldValue: number;
-  intuitionErrorFactor: number;
+  intuitionErrorFactor: number | null;
   subscribedShares: number;
   percentileBeat: number;
+  shoesHoursNov1923: number;
+  rentHoursNov1923: number;
 }
 
 function drawGuillocheBorder(
@@ -24,7 +27,7 @@ function drawGuillocheBorder(
   pad: number
 ) {
   ctx.save();
-  ctx.strokeStyle = "rgba(212, 160, 84, 0.45)";
+  ctx.strokeStyle = "rgba(212, 160, 84, 0.48)";
   ctx.lineWidth = 3;
   ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
 
@@ -54,7 +57,10 @@ function drawGuillocheBorder(
 export default function CertificateGenerator({ data }: { data: CertificateData }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [aspect, setAspect] = useState<"4:5" | "9:16">("4:5");
+  const [signerName, setSignerName] = useState<string>("");
   const [copied, setCopied] = useState(false);
+
+  const cleanSigner = signerName.trim().slice(0, 28);
 
   const shareUrl =
     typeof window !== "undefined"
@@ -62,7 +68,9 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
           data.personaId
         )}&s=${Math.round(data.savedPct)}&zl=${Math.round(
           data.zloty1924Equivalent
-        )}&a=${encodeURIComponent(data.archetypeTitle)}`
+        )}&a=${encodeURIComponent(data.archetypeTitle)}${
+          cleanSigner ? `&n=${encodeURIComponent(cleanSigner)}` : ""
+        }`
       : "https://swiadek-dziejow.pl/milionerzy-1923";
 
   const drawCertificate = useCallback(() => {
@@ -93,149 +101,177 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
 
     drawGuillocheBorder(ctx, w, h, 44);
 
-    const topOffset = aspect === "9:16" ? 150 : 108;
+    const topOffset = aspect === "9:16" ? 145 : 104;
 
     // Header Kicker
     ctx.fillStyle = "#d4a054";
-    ctx.font = "600 23px sans-serif";
+    ctx.font = "600 22px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("ŚWIADEK DZIEJÓW · ARCHIWUM SKARBOWE RP · WARSZAWA 28 IV 1924", w / 2, topOffset);
+    ctx.fillText(
+      "ŚWIADEK DZIEJÓW · ARCHIWUM SKARBOWE RP · WARSZAWA 28 IV 1924",
+      w / 2,
+      topOffset,
+      w - 160
+    );
 
     // Main Ornamental Title
     ctx.fillStyle = "#f3ede2";
-    ctx.font = "700 58px Georgia, serif";
-    ctx.fillText("ŚWIADECTWO PRZETRWANIA", w / 2, topOffset + 78);
+    ctx.font = "700 56px Georgia, serif";
+    ctx.fillText("ŚWIADECTWO PRZETRWANIA", w / 2, topOffset + 74, w - 160);
 
-    ctx.fillStyle = "#b5aa99";
-    ctx.font = "400 26px sans-serif";
-    ctx.fillText(`Rola: ${data.personaTitle}`, w / 2, topOffset + 128);
+    ctx.fillStyle = "#c2b7a6";
+    ctx.font = "400 25px sans-serif";
+    const holderLine = cleanSigner
+      ? `Okaziciel: ${cleanSigner} · Rola: ${data.personaTitle}`
+      : `Rola: ${data.personaTitle}`;
+    ctx.fillText(holderLine, w / 2, topOffset + 122, w - 180);
 
     // Divider line
     ctx.strokeStyle = "rgba(212, 160, 84, 0.35)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(140, topOffset + 166);
-    ctx.lineTo(w - 140, topOffset + 166);
+    ctx.moveTo(140, topOffset + 156);
+    ctx.lineTo(w - 140, topOffset + 156);
     ctx.stroke();
 
     // Giant Survival Metric
-    const centerBlockY = aspect === "9:16" ? topOffset + 320 : topOffset + 275;
+    const centerBlockY = aspect === "9:16" ? topOffset + 310 : topOffset + 264;
     ctx.fillStyle = "#f0c878";
-    ctx.font = "700 148px Georgia, serif";
-    ctx.fillText(`${Math.round(data.savedPct)}%`, w / 2, centerBlockY);
+    ctx.font = "700 142px Georgia, serif";
+    ctx.fillText(`${Math.round(data.savedPct)}%`, w / 2, centerBlockY, w - 200);
 
     ctx.fillStyle = "#f3ede2";
-    ctx.font = "600 30px sans-serif";
+    ctx.font = "600 28px sans-serif";
     ctx.fillText(
       "OCALONEJ SIŁY NABYWCZEJ W HIPERINFLACJI 35 715%",
       w / 2,
-      centerBlockY + 56
+      centerBlockY + 52,
+      w - 180
     );
 
     ctx.fillStyle = "#4ecdc4";
-    ctx.font = "600 24px monospace";
+    ctx.font = "600 23px monospace";
     ctx.fillText(
       `Wynik lepszy niż u ${data.percentileBeat}% badanych mieszkańców Warszawy`,
       w / 2,
-      centerBlockY + 98
+      centerBlockY + 92,
+      w - 180
     );
 
     // Archetype Badge Box
-    const boxY = centerBlockY + (aspect === "9:16" ? 165 : 138);
+    const boxY = centerBlockY + (aspect === "9:16" ? 150 : 124);
     ctx.fillStyle = "rgba(212, 160, 84, 0.09)";
-    ctx.strokeStyle = "rgba(212, 160, 84, 0.4)";
+    ctx.strokeStyle = "rgba(212, 160, 84, 0.42)";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(110, boxY, w - 220, 170, 18);
+    ctx.roundRect(110, boxY, w - 220, 166, 18);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = "#d4a054";
-    ctx.font = "600 20px monospace";
-    ctx.fillText("NADANY ARCHETYP HISTORYCZNY", w / 2, boxY + 46);
+    ctx.font = "600 19px monospace";
+    ctx.fillText("NADANY ARCHETYP HISTORYCZNY", w / 2, boxY + 44, w - 270);
 
     ctx.fillStyle = "#f3ede2";
-    ctx.font = "700 42px Georgia, serif";
-    ctx.fillText(`„${data.archetypeTitle}”`, w / 2, boxY + 102);
+    ctx.font = "700 38px Georgia, serif";
+    ctx.fillText(`„${data.archetypeTitle}”`, w / 2, boxY + 98, w - 260);
 
-    ctx.fillStyle = "#b5aa99";
-    ctx.font = "400 23px sans-serif";
-    ctx.fillText(data.archetypeSubtitle, w / 2, boxY + 144);
+    ctx.fillStyle = "#c2b7a6";
+    ctx.font = "400 22px sans-serif";
+    ctx.fillText(data.archetypeSubtitle, w / 2, boxY + 140, w - 260);
 
     // 3 Hard Historical Numbers Grid
-    const gridY = boxY + (aspect === "9:16" ? 235 : 208);
+    const gridY = boxY + (aspect === "9:16" ? 220 : 194);
     const colW = (w - 220) / 3;
+    const goldStr = data.goldGrams.toFixed(1).replace(".", ",");
+    const intuitionStr =
+      data.intuitionErrorFactor === null
+        ? "Pominięto"
+        : data.intuitionErrorFactor <= 1.35
+        ? "Trafienie!"
+        : `${data.intuitionErrorFactor.toFixed(1).replace(".", ",")}×`;
+
     const stats = [
       {
         label: "WYMIANA 1 800 000 : 1",
         val: `${data.zloty1924Equivalent} zł`,
-        sub: "w srebrze Grabskiego (1924)",
+        sub: "w parytecie złotym 1924",
       },
       {
-        label: "PARYTET KRUSZCU",
-        val: `${data.goldGrams.toFixed(1)} g`,
-        sub: `czystego złota (~${data.modernPlnGoldValue.toLocaleString("pl-PL")} PLN dziś)`,
+        label: "PARYTET ZŁOTA (9/31 g)",
+        val: `${goldStr} g`,
+        sub: `Au (~${data.modernPlnGoldValue.toLocaleString("pl-PL")} PLN dziś)`,
       },
       {
         label: "SZOK INTUICJI (GUS)",
-        val:
-          data.intuitionErrorFactor <= 1.35
-            ? "Trafienie!"
-            : `${data.intuitionErrorFactor.toFixed(1)}×`,
-        sub: "rozrzut wobec skoku cen 1923",
+        val: intuitionStr,
+        sub: "rozrzut wobec cen I 1924",
       },
     ];
 
     stats.forEach((st, idx) => {
       const cx = 110 + colW * idx + colW / 2;
+      const cardInnerMaxW = colW - 36;
       ctx.fillStyle = "rgba(255,255,255,0.03)";
-      ctx.strokeStyle = "rgba(255,255,255,0.1)";
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(110 + colW * idx + 8, gridY, colW - 16, 175, 14);
+      ctx.roundRect(110 + colW * idx + 8, gridY, colW - 16, 170, 14);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#b5aa99";
-      ctx.font = "600 16px monospace";
-      ctx.fillText(st.label, cx, gridY + 42);
+      ctx.fillStyle = "#c2b7a6";
+      ctx.font = "600 15px monospace";
+      ctx.fillText(st.label, cx, gridY + 40, cardInnerMaxW);
 
       ctx.fillStyle = "#f0c878";
-      ctx.font = "700 44px Georgia, serif";
-      ctx.fillText(st.val, cx, gridY + 102);
+      ctx.font = "700 42px Georgia, serif";
+      ctx.fillText(st.val, cx, gridY + 98, cardInnerMaxW);
 
-      ctx.fillStyle = "#d6cec2";
-      ctx.font = "400 18px sans-serif";
-      ctx.fillText(st.sub, cx, gridY + 142);
+      ctx.fillStyle = "#e2dad0";
+      ctx.font = "400 17px sans-serif";
+      ctx.fillText(st.sub, cx, gridY + 138, cardInnerMaxW);
     });
 
+    // Viral 1923 Work-Time Paradox Strip
+    const paradoxY = gridY + (aspect === "9:16" ? 225 : 204);
+    ctx.fillStyle = "#d4a054";
+    ctx.font = "600 20px monospace";
+    ctx.fillText(
+      `PARADOKS XI 1923: 1 para butów = ${data.shoesHoursNov1923} godz. pracy · 1 mies. czynszu = ${data.rentHoursNov1923} godz. pracy!`,
+      w / 2,
+      paradoxY,
+      w - 180
+    );
+
     // Crimson Wax Seal of Świadek Dziejów
-    const sealY = h - (aspect === "9:16" ? 255 : 185);
+    const sealY = h - (aspect === "9:16" ? 235 : 168);
     ctx.fillStyle = "#7f1d1d";
     ctx.beginPath();
-    ctx.arc(w / 2, sealY - 48, 44, 0, Math.PI * 2);
+    ctx.arc(w / 2, sealY - 46, 40, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = "#f0c878";
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = "#f0c878";
-    ctx.font = "700 22px Georgia, serif";
-    ctx.fillText("Ś·D", w / 2, sealY - 40);
+    ctx.font = "700 21px Georgia, serif";
+    ctx.fillText("Ś·D", w / 2, sealY - 39);
 
     // Footer Challenge
     ctx.fillStyle = "#f3ede2";
-    ctx.font = "600 25px Georgia, serif";
+    ctx.font = "600 24px Georgia, serif";
     ctx.fillText(
       "„Poświadczam własnym zegarkiem — byłem przy tym.” — Świadek Dziejów",
       w / 2,
-      sealY + 26
+      sealY + 24,
+      w - 160
     );
 
     ctx.fillStyle = "#d4a054";
-    ctx.font = "700 24px monospace";
-    ctx.fillText("Sprawdź siebie: swiadek-dziejow.pl/milionerzy-1923", w / 2, sealY + 68);
-  }, [aspect, data]);
+    ctx.font = "700 23px monospace";
+    ctx.fillText("Sprawdź siebie: swiadek-dziejow.pl/milionerzy-1923", w / 2, sealY + 64, w - 160);
+  }, [aspect, cleanSigner, data]);
 
   useEffect(() => {
     drawCertificate();
@@ -252,11 +288,11 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
   };
 
   const handleShare = async () => {
-    const shareText = `W symulacji „Milionerzy bez Chleba (1923–1924)” jako ${data.personaTitle} ocaliłem ${Math.round(
+    const verb = data.isFeminine ? "ocaliłam" : "ocaliłem";
+    const goldStr = data.goldGrams.toFixed(1).replace(".", ",");
+    const shareText = `W symulacji „Milionerzy bez Chleba (1923–1924)” jako ${data.personaTitle} ${verb} ${Math.round(
       data.savedPct
-    )}% siły nabywczej (${data.zloty1924Equivalent} srebrnych złotych Grabskiego = ${data.goldGrams.toFixed(
-      1
-    )} g złota). Czy przetrwasz tydzień, w którym dolar kosztował 9,3 mln marek?`;
+    )}% siły nabywczej (${data.zloty1924Equivalent} zł w parytecie złota Grabskiego = ${goldStr} g Au). Czy przetrwasz tydzień, w którym dolar skoczył do 10,1 mln marek?`;
 
     const canvas = canvasRef.current;
     if (canvas && typeof navigator !== "undefined" && navigator.share) {
@@ -299,8 +335,8 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
           <p className="text-[11px] font-mono tracking-[0.25em] uppercase text-[#d4a054] flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            Artefakt do udostępnienia · Bank Polski SA (28 IV 1924)
+            <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
+            <span>Artefakt do udostępnienia · Bank Polski SA (28 IV 1924)</span>
           </p>
           <h3
             className="text-2xl md:text-3xl font-bold text-[#f3ede2] mt-1"
@@ -314,10 +350,10 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
           <button
             type="button"
             onClick={() => setAspect("4:5")}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono transition cursor-pointer ${
+            className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-mono transition cursor-pointer ${
               aspect === "4:5"
                 ? "bg-[#d4a054] text-black font-bold"
-                : "text-[#b5aa99] hover:text-white"
+                : "text-[#c2b7a6] hover:text-white"
             }`}
           >
             4:5 (FB / X / Wykop)
@@ -325,10 +361,10 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
           <button
             type="button"
             onClick={() => setAspect("9:16")}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono transition cursor-pointer ${
+            className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-mono transition cursor-pointer ${
               aspect === "9:16"
                 ? "bg-[#d4a054] text-black font-bold"
-                : "text-[#b5aa99] hover:text-white"
+                : "text-[#c2b7a6] hover:text-white"
             }`}
           >
             9:16 (IG Stories / TikTok)
@@ -345,10 +381,30 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
         </div>
 
         <div className="lg:col-span-5 space-y-4">
+          {/* Optional Name / Nickname Signer Input */}
+          <div className="rounded-xl border border-[#d4a054]/30 bg-[#0b0907] p-3.5">
+            <label
+              htmlFor="certificate-signer-input"
+              className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#d4a054] mb-1.5"
+            >
+              <UserCheck className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Podpisz Świadectwo (opcjonalnie imię lub pseudonim):</span>
+            </label>
+            <input
+              id="certificate-signer-input"
+              type="text"
+              maxLength={28}
+              value={signerName}
+              onChange={(e) => setSignerName(e.target.value)}
+              placeholder="np. Jan z Woli / Anna"
+              className="w-full min-h-[42px] rounded-lg border border-white/15 bg-[#15110d] px-3 py-2 text-sm text-[#f3ede2] placeholder:text-[#7c7265] focus:border-[#f0c878] focus:outline-none"
+            />
+          </div>
+
           <p className="text-sm text-[#d6cec2] leading-relaxed">
-            Karta została wygenerowana bezpośrednio w Twojej przeglądarce w oparciu o Twój przebieg
-            jesieni 1923 r. oraz parytet wymiany Władysława Grabskiego (
-            <span className="font-mono text-[#f0c878]">1 zł = 1 800 000 mkp = 0,2903 g złota</span>
+            Karta generuje się bezpośrednio w przeglądarce w oparciu o Twój przebieg jesieni 1923 r.
+            oraz ustawowy parytet wymiany Władysława Grabskiego (
+            <span className="font-mono text-[#f0c878]">1 zł = 1 800 000 mkp = 9/31 g złota</span>
             ).
           </p>
 
@@ -356,18 +412,22 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
             <button
               type="button"
               onClick={handleDownload}
-              className="flex items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-[#d4a054] to-[#f0c878] px-5 py-3.5 text-sm font-bold text-[#090706] shadow-lg hover:brightness-110 transition cursor-pointer"
+              className="min-h-[48px] flex items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-[#d4a054] to-[#f0c878] px-5 py-3.5 text-sm font-bold text-[#090706] shadow-lg hover:brightness-110 transition cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 flex-shrink-0" />
               <span>Pobierz Świadectwo PNG ({aspect})</span>
             </button>
 
             <button
               type="button"
               onClick={handleShare}
-              className="flex items-center justify-center gap-2.5 rounded-xl border border-[#d4a054]/50 bg-[#d4a054]/10 px-5 py-3.5 text-sm font-semibold text-[#f0c878] hover:bg-[#d4a054]/20 transition cursor-pointer"
+              className="min-h-[48px] flex items-center justify-center gap-2.5 rounded-xl border border-[#d4a054]/50 bg-[#d4a054]/10 px-5 py-3.5 text-sm font-semibold text-[#f0c878] hover:bg-[#d4a054]/20 transition cursor-pointer"
             >
-              {copied ? <Check className="w-4 h-4 text-[#4ecdc4]" /> : <Share2 className="w-4 h-4" />}
+              {copied ? (
+                <Check className="w-4 h-4 text-[#4ecdc4] flex-shrink-0" />
+              ) : (
+                <Share2 className="w-4 h-4 flex-shrink-0" />
+              )}
               <span>
                 {copied
                   ? "Skopiowano wyzwanie i link do schowka!"
@@ -377,8 +437,8 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
           </div>
 
           <div className="rounded-lg border border-white/10 bg-black/40 p-3">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-[#b5aa99] mb-1">
-              Twój link wyzwania z dynamicznym podglądem OpenGraph:
+            <p className="text-[10.5px] font-mono uppercase tracking-wider text-[#c2b7a6] mb-1">
+              Twój link wyzwania z dynamiczną kartą OpenGraph:
             </p>
             <p className="text-xs font-mono text-[#4ecdc4] break-all select-all">{shareUrl}</p>
           </div>

@@ -1,13 +1,38 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
+const PERSONA_LABELS: Record<string, string> = {
+  slusarz: "Ślusarz fabryczny z Woli",
+  nauczycielka: "Nauczycielka szkoły powszechnej",
+  subiekt: "Subiekt handlowy z Marszałkowskiej",
+  kolejarz: "Kolejarz węzła warszawskiego PKP",
+};
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const role = (searchParams.get("role") || "Mieszkaniec Warszawy, jesień 1923").slice(0, 60);
-  const saved = Math.max(0, Math.min(130, Number(searchParams.get("saved") || "0")));
-  const zloty = Math.max(0, Math.min(50000, Number(searchParams.get("zl") || "0")));
-  const arch = (searchParams.get("arch") || "Milionerzy bez Chleba · Gorączka 1923–1924").slice(0, 64);
-  const hasResult = searchParams.has("saved");
+
+  const pKey = searchParams.get("p") || "";
+  const roleParam =
+    searchParams.get("role") ||
+    PERSONA_LABELS[pKey] ||
+    "Mieszkaniec Warszawy, jesień 1923";
+  const role = roleParam.slice(0, 60);
+
+  const rawSavedParam = searchParams.get("s") ?? searchParams.get("saved");
+  const parsedSaved = rawSavedParam !== null ? Number(rawSavedParam) : NaN;
+  const hasResult = Number.isFinite(parsedSaved) && rawSavedParam !== "";
+  const saved = hasResult ? Math.max(0, Math.min(160, Math.round(parsedSaved))) : 0;
+
+  const rawZl = Number(searchParams.get("zl") ?? "0");
+  const zloty = Number.isFinite(rawZl) ? Math.max(0, Math.min(50000, Math.round(rawZl))) : 0;
+
+  const arch = (
+    searchParams.get("a") ||
+    searchParams.get("arch") ||
+    "Milionerzy bez Chleba · Gorączka 1923–1924"
+  ).slice(0, 64);
+
+  const signer = (searchParams.get("n") || "").trim().slice(0, 32);
 
   return new ImageResponse(
     (
@@ -62,14 +87,14 @@ export async function GET(req: NextRequest) {
           <div
             style={{
               display: "flex",
-              fontSize: hasResult ? "52px" : "62px",
+              fontSize: hasResult ? "50px" : "62px",
               fontWeight: 700,
               lineHeight: 1.08,
               color: "#f3ede2",
             }}
           >
             {hasResult
-              ? `Ocaliłem ${saved}% siły nabywczej w piekle 35 715% hiperinflacji`
+              ? `${signer ? `${signer}: ` : ""}Ocaliłem ${saved}% siły nabywczej w piekle 35 715% hiperinflacji`
               : "Milionerzy bez Chleba: Gorączka 1923–1924"}
           </div>
           <div
@@ -81,7 +106,7 @@ export async function GET(req: NextRequest) {
           >
             {hasResult
               ? `${role} · Archetyp: ${arch}${zloty > 0 ? ` · ${zloty} zł w kruszcu 1924` : ""}`
-              : "Czy przetrwałbyś tydzień, w którym 1 dolar kosztował 9 300 000 marek polskich?"}
+              : "Czy przetrwałbyś tydzień, w którym 1 dolar skoczył do 10 125 000 marek polskich?"}
           </div>
         </div>
 
@@ -97,7 +122,7 @@ export async function GET(req: NextRequest) {
           }}
         >
           <div style={{ display: "flex" }}>
-            Dane źródłowe: GUS Rocznik Statystyczny RP 1924 · Dz.U. 1924 poz. 28 i 351
+            Dane źródłowe: GUS Rocznik Statystyki RP 1924 · Dz.U. 1924 poz. 28 i 351
           </div>
           <div style={{ display: "flex", color: "#d4a054", fontWeight: 700 }}>
             swiadek-dziejow.pl/milionerzy-1923
@@ -108,6 +133,9 @@ export async function GET(req: NextRequest) {
     {
       width: 1200,
       height: 630,
+      headers: {
+        "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+      },
     }
   );
 }

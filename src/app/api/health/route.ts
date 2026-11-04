@@ -5,7 +5,6 @@ export async function GET() {
     status: "ok",
     project: "swiadek-dziejow-milionerzy-1923",
     basePath: "/milionerzy-1923",
-    nodeVersion: process.version,
     timestamp: new Date().toISOString(),
   });
 }
