@@ -1,19 +1,8 @@
 import type { Metadata } from "next";
 import Milionerzy1923Experience from "@/components/Milionerzy1923Experience";
-
-const PERSONA_NAMES: Record<string, string> = {
-  slusarz: "Ślusarz fabryczny z Woli",
-  nauczycielka: "Nauczycielka szkoły powszechnej",
-  subiekt: "Subiekt handlowy z Marszałkowskiej",
-  kolejarz: "Kolejarz węzła warszawskiego",
-};
+import { CANONICAL_URL, parseAndVerifyChallenge } from "@/lib/challengeCodec";
 
 type SearchParamsPromise = Promise<Record<string, string | string[] | undefined>>;
-
-function pickFirst(val: string | string[] | undefined): string {
-  if (Array.isArray(val)) return val[0] ?? "";
-  return val ?? "";
-}
 
 export async function generateMetadata({
   searchParams,
@@ -21,44 +10,33 @@ export async function generateMetadata({
   searchParams: SearchParamsPromise;
 }): Promise<Metadata> {
   const sp = await searchParams;
-  const p = pickFirst(sp.p).slice(0, 24);
-  const s = pickFirst(sp.s).slice(0, 8);
-  const zl = pickFirst(sp.zl).slice(0, 8);
-  const a = pickFirst(sp.a).slice(0, 64);
-  const n = pickFirst(sp.n).slice(0, 32);
+  const verifiedChallenge = parseAndVerifyChallenge(sp);
 
-  const parsedSaved = s !== "" ? Number(s) : NaN;
-  const hasChallenge = Number.isFinite(parsedSaved);
-
-  if (!hasChallenge) {
-    return {};
+  if (!verifiedChallenge) {
+    return {
+      alternates: {
+        canonical: CANONICAL_URL,
+      },
+    };
   }
 
-  const safeSaved = Math.max(0, Math.min(160, Math.round(parsedSaved)));
-  const roleLabel = PERSONA_NAMES[p] || "Mieszkaniec Warszawy (1923)";
-
-  const ogQuery = new URLSearchParams();
-  if (p) ogQuery.set("p", p);
-  ogQuery.set("s", String(safeSaved));
-  if (zl) ogQuery.set("zl", zl);
-  if (a) ogQuery.set("a", a);
-  if (n) ogQuery.set("n", n);
-
-  const ogImageUrl = `/milionerzy-1923/api/og?${ogQuery.toString()}`;
+  const { s: safeSaved, n: signer, roleLabel, archetypeTitle, token } = verifiedChallenge;
+  const ogImageUrl = `/milionerzy-1923/api/og?w=${encodeURIComponent(token)}`;
   const socialTitle = `${
-    n ? `${n}: ` : ""
+    signer ? `${signer}: ` : ""
   }${safeSaved}% ocalonej siły nabywczej w 1923 r. | Milionerzy bez Chleba`;
-  const socialDesc = `Rola: ${roleLabel}${
-    a ? ` · Archetyp: „${a}”` : ""
-  }. Sprawdź, czy przetrwasz warszawską hiperinflację 35 715% i reformę Władysława Grabskiego!`;
+  const socialDesc = `Rola: ${roleLabel} · Archetyp: „${archetypeTitle}”. Sprawdź, czy przetrwasz warszawską hiperinflację 35 715% i reformę Władysława Grabskiego!`;
 
   return {
     title: socialTitle,
     description: socialDesc,
+    alternates: {
+      canonical: CANONICAL_URL,
+    },
     openGraph: {
       title: socialTitle,
       description: socialDesc,
-      url: `https://swiadek-dziejow.pl/milionerzy-1923?${ogQuery.toString()}`,
+      url: CANONICAL_URL,
       siteName: "Świadek Dziejów",
       locale: "pl_PL",
       type: "website",
