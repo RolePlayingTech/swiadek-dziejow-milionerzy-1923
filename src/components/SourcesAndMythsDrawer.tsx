@@ -43,7 +43,7 @@ export function SourcesAndMythsContent({
         <button
           type="button"
           onClick={() => setTab("mity")}
-          className={`inline-flex items-center gap-2 min-h-[42px] rounded-xl px-4 py-2 text-xs font-mono transition cursor-pointer ${
+          className={`inline-flex items-center gap-2 min-h-[44px] rounded-xl px-4 py-2 text-xs font-mono transition cursor-pointer ${
             tab === "mity"
               ? "bg-[#d4a054] text-[#090706] font-bold"
               : "border border-white/10 bg-white/5 text-[#d6cec2] hover:border-[#d4a054]/50"
@@ -56,7 +56,7 @@ export function SourcesAndMythsContent({
         <button
           type="button"
           onClick={() => setTab("dokumenty")}
-          className={`inline-flex items-center gap-2 min-h-[42px] rounded-xl px-4 py-2 text-xs font-mono transition cursor-pointer ${
+          className={`inline-flex items-center gap-2 min-h-[44px] rounded-xl px-4 py-2 text-xs font-mono transition cursor-pointer ${
             tab === "dokumenty"
               ? "bg-[#d4a054] text-[#090706] font-bold"
               : "border border-white/10 bg-white/5 text-[#d6cec2] hover:border-[#d4a054]/50"
@@ -69,7 +69,7 @@ export function SourcesAndMythsContent({
         <button
           type="button"
           onClick={() => setTab("licencje")}
-          className={`inline-flex items-center gap-2 min-h-[42px] rounded-xl px-4 py-2 text-xs font-mono transition cursor-pointer ${
+          className={`inline-flex items-center gap-2 min-h-[44px] rounded-xl px-4 py-2 text-xs font-mono transition cursor-pointer ${
             tab === "licencje"
               ? "bg-[#d4a054] text-[#090706] font-bold"
               : "border border-white/10 bg-white/5 text-[#d6cec2] hover:border-[#d4a054]/50"
@@ -153,7 +153,7 @@ export function SourcesAndMythsContent({
                   href={src.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-mono font-semibold text-[#4ecdc4] hover:text-[#7ee8e0] underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-2 text-xs font-mono font-semibold text-[#4ecdc4] hover:text-[#7ee8e0] underline underline-offset-4"
                 >
                   <span>Otwórz dokument źródłowy</span>
                   <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
@@ -163,7 +163,7 @@ export function SourcesAndMythsContent({
                     href={src.secondaryUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 min-h-[36px] text-xs font-mono text-[#c2b7a6] hover:text-white underline underline-offset-4"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2 text-xs font-mono text-[#c2b7a6] hover:text-white underline underline-offset-4"
                   >
                     <span>Akt powiązany</span>
                     <ExternalLink className="w-3 h-3 flex-shrink-0" />
@@ -229,13 +229,13 @@ export function SourcesAndMythsContent({
                 <div className="min-w-0 text-xs space-y-1">
                   <p className="font-semibold text-[#f3ede2] leading-snug">{asset.title}</p>
                   <p className="text-[11px] text-[#c2b7a6]">{asset.authorOrInstitution}</p>
-                  <div className="flex flex-wrap items-center gap-2.5 text-[10.5px] font-mono pt-0.5">
+                  <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono pt-0.5">
                     {asset.licenseUrl ? (
                       <a
                         href={asset.licenseUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#4ecdc4] hover:underline inline-flex items-center gap-0.5"
+                        className="min-h-[44px] px-1.5 text-[#4ecdc4] hover:underline inline-flex items-center gap-1"
                       >
                         <span>{asset.license}</span>
                         <ExternalLink className="w-2.5 h-2.5 flex-shrink-0" />
@@ -247,7 +247,7 @@ export function SourcesAndMythsContent({
                       href={asset.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#f0c878] hover:underline inline-flex items-center gap-0.5"
+                      className="min-h-[44px] px-1.5 text-[#f0c878] hover:underline inline-flex items-center gap-1"
                     >
                       <span>Źródło skanu</span>
                       <ExternalLink className="w-2.5 h-2.5 flex-shrink-0" />
@@ -313,7 +313,7 @@ export default function SourcesAndMythsDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2 text-[#c2b7a6] hover:text-white cursor-pointer flex-shrink-0"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2 text-[#c2b7a6] hover:text-white cursor-pointer flex-shrink-0"
             aria-label="Zamknij okno źródeł"
           >
             <X className="w-5 h-5" />

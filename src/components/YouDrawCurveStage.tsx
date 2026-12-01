@@ -183,14 +183,14 @@ export default function YouDrawCurveStage({
       : [3_000, 15_000, 75_000, 300_000, 1_000_000];
 
   return (
-    <div className="archival-frame rounded-2xl bg-[#120e0b]/95 p-4 sm:p-7">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5">
+    <div className="archival-frame rounded-2xl bg-[#120e0b]/95 p-3.5 sm:p-7">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-5">
         <div>
-          <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-[#d4a054]">
+          <span className="text-[10.5px] sm:text-[11px] font-mono uppercase tracking-[0.22em] text-[#d4a054]">
             Krok 1 · Test Intuicji Historycznej („Narysuj Krzywą”)
           </span>
           <h2
-            className="text-2xl sm:text-3xl font-bold text-[#f3ede2] mt-1"
+            className="text-xl sm:text-3xl font-bold text-[#f3ede2] mt-0.5 sm:mt-1 leading-tight"
             style={{ fontFamily: "var(--font-serif)" }}
           >
             Narysuj cenę 1 kg chleba żytniego w Warszawie
@@ -212,7 +212,7 @@ export default function YouDrawCurveStage({
               <button
                 type="button"
                 onClick={() => setScaleMode("linear")}
-                className={`min-h-[34px] px-2.5 py-1 rounded-md transition cursor-pointer ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-md transition cursor-pointer ${
                   scaleMode === "linear"
                     ? "bg-[#d4a054] text-[#090706] font-bold"
                     : "text-[#c2b7a6] hover:text-white"
@@ -223,7 +223,7 @@ export default function YouDrawCurveStage({
               <button
                 type="button"
                 onClick={() => setScaleMode("log")}
-                className={`min-h-[34px] px-2.5 py-1 rounded-md transition cursor-pointer ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-md transition cursor-pointer ${
                   scaleMode === "log"
                     ? "bg-[#d4a054] text-[#090706] font-bold"
                     : "text-[#c2b7a6] hover:text-white"
@@ -240,7 +240,7 @@ export default function YouDrawCurveStage({
               onClick={() =>
                 setUserGuesses(points.map((_, idx) => (idx === 0 ? startPrice : null)))
               }
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-mono text-[#c2b7a6] hover:text-white cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-mono text-[#c2b7a6] hover:text-white cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5 flex-shrink-0" />
               <span>Wyczyść kreskę</span>
@@ -432,7 +432,7 @@ export default function YouDrawCurveStage({
                 key={preset}
                 type="button"
                 onClick={() => applyQuickPreset(preset)}
-                className={`min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-mono transition cursor-pointer ${
+                className={`min-h-[44px] rounded-lg border px-3.5 py-2 text-xs font-mono transition cursor-pointer ${
                   userGuesses[userGuesses.length - 1] === preset
                     ? "border-[#4ecdc4] bg-[#4ecdc4]/20 text-[#7ee8e0] font-bold"
                     : "border-white/15 bg-white/5 text-[#e2dad0] hover:border-[#d4a054]/50"

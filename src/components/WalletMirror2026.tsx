@@ -118,7 +118,7 @@ export default function WalletMirror2026({
                 key={p.id}
                 type="button"
                 onClick={() => handleSelectPersona(p.id)}
-                className={`min-h-[40px] rounded-lg border px-3.5 py-1.5 text-xs font-mono transition cursor-pointer ${
+                className={`min-h-[44px] rounded-lg border px-4 py-2 text-xs font-mono transition cursor-pointer ${
                   active
                     ? "border-[#f0c878] bg-[#d4a054]/20 text-[#f0c878] font-bold"
                     : "border-white/10 bg-white/5 text-[#c2b7a6] hover:text-white"
@@ -155,7 +155,7 @@ export default function WalletMirror2026({
               step={100}
               value={userNetPln2026}
               onChange={(e) => setUserNetPln2026(Number(e.target.value))}
-              className="mt-4 w-full h-4 rounded-lg appearance-none bg-[#231b13] accent-[#4ecdc4] cursor-ew-resize border border-white/10"
+              className="mt-3 w-full min-h-[44px] h-11 rounded-lg appearance-none bg-[#231b13] accent-[#4ecdc4] cursor-ew-resize border border-white/10 px-2"
             />
             <div className="mt-2 flex justify-between text-[11px] font-mono text-[#b5aa99]">
               <span>3 500 PLN</span>

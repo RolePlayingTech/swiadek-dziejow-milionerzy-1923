@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Share2, Check, Sparkles, UserCheck } from "lucide-react";
 import { CANONICAL_URL, sanitizeSigner } from "@/lib/challengeCodec";
+import { trackGameShareCard } from "@/lib/analytics";
 
 export interface CertificateData {
   personaTitle: string;
@@ -307,8 +308,8 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
     ctx.stroke();
 
     ctx.fillStyle = "#f0c878";
-    ctx.font = "700 21px Georgia, serif";
-    ctx.fillText("Ś·D", w / 2, sealY - 39);
+    ctx.font = "700 22px Georgia, serif";
+    ctx.fillText("SD", w / 2, sealY - 39);
 
     // Footer Challenge
     ctx.fillStyle = "#f3ede2";
@@ -330,6 +331,7 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
   }, [drawCertificate]);
 
   const handleDownload = () => {
+    trackGameShareCard();
     const canvas = canvasRef.current;
     if (!canvas) return;
     const url = canvas.toDataURL("image/png");
@@ -340,6 +342,7 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
   };
 
   const handleShare = async () => {
+    trackGameShareCard();
     const verb = data.isFeminine ? "ocaliłam" : "ocaliłem";
     const goldStr = data.goldGrams.toFixed(1).replace(".", ",");
     const shareText = `W symulacji „Milionerzy bez Chleba (1923–1924)” jako ${data.personaTitle} ${verb} ${Math.round(
@@ -402,7 +405,7 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
           <button
             type="button"
             onClick={() => setAspect("4:5")}
-            className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-mono transition cursor-pointer ${
+            className={`min-h-[44px] px-3.5 py-2 rounded-md text-xs font-mono transition cursor-pointer ${
               aspect === "4:5"
                 ? "bg-[#d4a054] text-black font-bold"
                 : "text-[#c2b7a6] hover:text-white"
@@ -413,7 +416,7 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
           <button
             type="button"
             onClick={() => setAspect("9:16")}
-            className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-mono transition cursor-pointer ${
+            className={`min-h-[44px] px-3.5 py-2 rounded-md text-xs font-mono transition cursor-pointer ${
               aspect === "9:16"
                 ? "bg-[#d4a054] text-black font-bold"
                 : "text-[#c2b7a6] hover:text-white"
@@ -449,7 +452,7 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
               value={signerName}
               onChange={(e) => setSignerName(e.target.value)}
               placeholder="np. Jan z Woli / Anna"
-              className="w-full min-h-[42px] rounded-lg border border-white/15 bg-[#15110d] px-3 py-2 text-sm text-[#f3ede2] placeholder:text-[#7c7265] focus:border-[#f0c878] focus:outline-none"
+              className="w-full min-h-[44px] rounded-lg border border-white/15 bg-[#15110d] px-3 py-2 text-sm text-[#f3ede2] placeholder:text-[#8f8476] focus:border-[#f0c878] focus:outline-none"
             />
           </div>
 

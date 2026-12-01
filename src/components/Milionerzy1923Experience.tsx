@@ -42,6 +42,7 @@ import {
   ExternalLink,
   Flame,
   Landmark,
+  MapPin,
   PauseCircle,
   PlayCircle,
   RotateCcw,
@@ -50,7 +51,15 @@ import {
   Users,
   Volume2,
   VolumeX,
+  Wrench,
+  Youtube,
 } from "lucide-react";
+import {
+  trackEcoCrossNav,
+  trackMilionerzyComplete,
+  trackMilionerzyStart,
+  trackOutboundYouTubeClick,
+} from "@/lib/analytics";
 
 type StageId = "intro" | "youdraw" | "street" | "freeze" | "grabski" | "finale";
 
@@ -73,21 +82,43 @@ const STAGE_ORDER: { id: StageId; shortLabel: string; stepNum: string }[] = [
   { id: "finale", shortLabel: "Lustro 2026", stepNum: "06" },
 ];
 
+const SESSION_STORAGE_KEY = "swiadek:milionerzy1923:v1";
+
+interface PersistedMilionerzySession {
+  v: 1;
+  stage: StageId;
+  personaId: PersonaId;
+  muted: boolean;
+  curveRevealed: boolean;
+  hasCompletedCurve: boolean;
+  guessedJan1924BreadMkp: number;
+  intuitionErrorFactor: number;
+  dilemmaIndex: number;
+  selectedOptionIds: Record<string, string>;
+  roleDeltasByDilemma: Record<string, number>;
+  purchasingPowerPct: number;
+  chosePkoTrap: boolean;
+  isTimeFrozen: boolean;
+  cabinetChoice: "sovereign" | "league" | null;
+  activatedLevers: Record<string, boolean>;
+  subscribedShares: number;
+}
+
 const DILEMMA_SCENES: Record<string, { src: string; label: string }> = {
   "october-payday-gate": {
-    src: "/milionerzy-1923/scenes/scene-warsaw-bread-1923.jpg",
+    src: "/milionerzy-1923/scenes/scene-warsaw-bread-1923.webp",
     label: "Rekonstrukcja wizualna: Świadek Dziejów przed warszawską piekarnią jesienią 1923 r.",
   },
   "mala-ziemianska-and-loan": {
-    src: "/milionerzy-1923/scenes/scene-ziemianska-1923.jpg",
+    src: "/milionerzy-1923/scenes/scene-ziemianska-1923.webp",
     label: "Rekonstrukcja wizualna: Świadek Dziejów w kawiarni „Mała Ziemiańska” przy ul. Mazowieckiej 12.",
   },
   "bloody-tuesday-november-strike": {
-    src: "/milionerzy-1923/scenes/scene-railway-strike-1923.jpg",
+    src: "/milionerzy-1923/scenes/scene-railway-strike-1923.webp",
     label: "Rekonstrukcja wizualna: Świadek Dziejów na peronie zmilitaryzowanej kolei w listopadzie 1923 r.",
   },
   "december-10m-note-and-turning-point": {
-    src: "/milionerzy-1923/scenes/scene-desk-chronometer.jpg",
+    src: "/milionerzy-1923/scenes/scene-desk-chronometer.webp",
     label: "Rekonstrukcja wizualna: Gabinet Świadka Dziejów z chronometrem i plikami marek PKKP.",
   },
 };
@@ -177,6 +208,8 @@ export default function Milionerzy1923Experience() {
   const [signedShareUrl, setSignedShareUrl] = useState<string | null>(null);
   const hasSubmittedRunRef = useRef<boolean>(false);
   const runIdRef = useRef<string>("");
+  const [resumeStage, setResumeStage] = useState<StageId | null>(null);
+  const [hydratedSession, setHydratedSession] = useState<boolean>(false);
 
   const currentPersona = useMemo(
     () => PERSONAS_1923.find((p) => p.id === personaId) ?? PERSONAS_1923[0],
@@ -185,6 +218,123 @@ export default function Milionerzy1923Experience() {
 
   const completedAllDilemmas =
     Object.keys(selectedOptions).length === STREET_DILEMMAS_1923.length;
+
+  // Hydrate saved session progress from sessionStorage (shows "Wznów grę / Zacznij od nowa" banner on Intro)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<PersistedMilionerzySession>;
+        const validStages: StageId[] = ["intro", "youdraw", "street", "freeze", "grabski", "finale"];
+        if (
+          saved &&
+          saved.v === 1 &&
+          saved.stage &&
+          validStages.includes(saved.stage) &&
+          saved.stage !== "intro"
+        ) {
+          if (saved.personaId && isAllowedPersona(saved.personaId)) {
+            setPersonaId(saved.personaId);
+          }
+          if (typeof saved.muted === "boolean") {
+            setMuted(saved.muted);
+            soundEngine.setMuted(saved.muted);
+          }
+          if (typeof saved.curveRevealed === "boolean") setCurveRevealed(saved.curveRevealed);
+          if (typeof saved.hasCompletedCurve === "boolean") setHasCompletedCurve(saved.hasCompletedCurve);
+          if (typeof saved.guessedJan1924BreadMkp === "number")
+            setGuessedJan1924BreadMkp(saved.guessedJan1924BreadMkp);
+          if (typeof saved.intuitionErrorFactor === "number")
+            setIntuitionErrorFactor(saved.intuitionErrorFactor);
+          if (typeof saved.dilemmaIndex === "number")
+            setDilemmaIndex(Math.max(0, Math.min(STREET_DILEMMAS_1923.length - 1, saved.dilemmaIndex)));
+          if (saved.selectedOptionIds && typeof saved.selectedOptionIds === "object") {
+            const restored: Record<string, StreetDilemmaOption> = {};
+            for (const d of STREET_DILEMMAS_1923) {
+              const optId = saved.selectedOptionIds[d.id];
+              const match = d.options.find((o) => o.id === optId);
+              if (match) restored[d.id] = match;
+            }
+            setSelectedOptions(restored);
+          }
+          if (saved.roleDeltasByDilemma && typeof saved.roleDeltasByDilemma === "object") {
+            setRoleDeltasByDilemma(saved.roleDeltasByDilemma);
+          }
+          if (typeof saved.purchasingPowerPct === "number") {
+            setPurchasingPowerPct(Math.max(6, Math.min(160, saved.purchasingPowerPct)));
+          }
+          setChosePkoTrap(Boolean(saved.chosePkoTrap));
+          setIsTimeFrozen(Boolean(saved.isTimeFrozen));
+          if (saved.cabinetChoice === "sovereign" || saved.cabinetChoice === "league") {
+            setCabinetChoice(saved.cabinetChoice);
+          }
+          if (saved.activatedLevers && typeof saved.activatedLevers === "object") {
+            setActivatedLevers(saved.activatedLevers);
+          }
+          if (typeof saved.subscribedShares === "number") {
+            setSubscribedShares(Math.max(1, Math.min(10, saved.subscribedShares)));
+          }
+          setResumeStage(saved.stage);
+        }
+      }
+    } catch {
+      // ignore sessionStorage restrictions
+    }
+    setHydratedSession(true);
+  }, []);
+
+  // Persist active progress to sessionStorage whenever beyond intro
+  useEffect(() => {
+    if (!hydratedSession || typeof window === "undefined") return;
+    if (stage === "intro") return;
+    try {
+      const selectedOptionIds: Record<string, string> = {};
+      for (const [k, v] of Object.entries(selectedOptions)) {
+        selectedOptionIds[k] = v.id;
+      }
+      const payload: PersistedMilionerzySession = {
+        v: 1,
+        stage,
+        personaId,
+        muted,
+        curveRevealed,
+        hasCompletedCurve,
+        guessedJan1924BreadMkp,
+        intuitionErrorFactor,
+        dilemmaIndex,
+        selectedOptionIds,
+        roleDeltasByDilemma,
+        purchasingPowerPct,
+        chosePkoTrap,
+        isTimeFrozen,
+        cabinetChoice,
+        activatedLevers,
+        subscribedShares,
+      };
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore storage quota
+    }
+  }, [
+    hydratedSession,
+    stage,
+    personaId,
+    muted,
+    curveRevealed,
+    hasCompletedCurve,
+    guessedJan1924BreadMkp,
+    intuitionErrorFactor,
+    dilemmaIndex,
+    selectedOptions,
+    roleDeltasByDilemma,
+    purchasingPowerPct,
+    chosePkoTrap,
+    isTimeFrozen,
+    cabinetChoice,
+    activatedLevers,
+    subscribedShares,
+  ]);
 
   // Fetch initial community stats
   useEffect(() => {
@@ -196,18 +346,28 @@ export default function Milionerzy1923Experience() {
       .catch(() => {});
   }, []);
 
-  // Scroll smoothly to top on stage transition
-  const goToStage = useCallback((next: StageId, voiceTrack?: string) => {
-    setStage(next);
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-    if (voiceTrack) {
-      soundEngine.playVoiceover(voiceTrack);
-    } else {
-      soundEngine.stopVoiceover();
-    }
-  }, []);
+  // Scroll smoothly to top on stage transition + fire Mumro start/complete conversions
+  const goToStage = useCallback(
+    (next: StageId, voiceTrack?: string) => {
+      setStage(next);
+      if (next !== "intro") {
+        setResumeStage(null);
+        trackMilionerzyStart();
+      }
+      if (next === "finale") {
+        trackMilionerzyComplete(purchasingPowerPct);
+      }
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      if (voiceTrack) {
+        soundEngine.playVoiceover(voiceTrack);
+      } else {
+        soundEngine.stopVoiceover();
+      }
+    },
+    [purchasingPowerPct]
+  );
 
   // Hesitation purchasing-power melt during active Street Dilemma
   // Paused when calmReadingMode is on, modal is open, or step is already answered!
@@ -380,6 +540,14 @@ export default function Milionerzy1923Experience() {
 
   const handleResetSimulation = () => {
     soundEngine.windCrown();
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    }
+    setResumeStage(null);
     setCurveRevealed(false);
     setHasCompletedCurve(false);
     setGuessedJan1924BreadMkp(60_000);
@@ -508,21 +676,28 @@ export default function Milionerzy1923Experience() {
         <IncomingChallengeSync onSelectPersona={setPersonaId} />
       </Suspense>
 
-      {/* Compact Sticky Top HUD (Single-row on Desktop 1440px, ultra-compact 2-row on Mobile 375px) */}
+      {/* Compact Sticky Top HUD (Single-row on Desktop 1440px, ultra-compact 2-row on Mobile 390px) */}
       <header className="sticky top-0 z-40 border-b border-[#d4a054]/25 bg-[#08070a]/92 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-3 sm:px-5 py-2 flex items-center justify-between gap-2 flex-nowrap">
+        <div className="mx-auto max-w-7xl px-3 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-2 flex-nowrap">
           {/* Brand + Back to Portal */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <a
               href="https://swiadek-dziejow.pl"
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-mono text-[#d4a054] hover:border-[#f0c878]/50 hover:text-[#f0c878] transition flex-shrink-0"
+              onClick={() => trackEcoCrossNav("portal-home")}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-mono text-[#d4a054] hover:border-[#f0c878]/50 hover:text-[#f0c878] transition flex-shrink-0"
               title="Wróć do strony głównej Świadek Dziejów"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Świadek Dziejów</span>
+              <ArrowLeft className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center justify-center h-6 w-6 rounded bg-[#d4a054]/20 border border-[#d4a054]/55 font-serif font-bold text-[10px] tracking-wider text-[#f0c878]"
+              >
+                SD
+              </span>
+              <span className="sr-only md:not-sr-only md:inline">Świadek Dziejów</span>
             </a>
 
-            <p
+            <h1
               className="truncate text-xs sm:text-sm font-bold tracking-wide text-[#f3ede2]"
               style={{ fontFamily: "var(--font-serif)" }}
             >
@@ -530,13 +705,13 @@ export default function Milionerzy1923Experience() {
               <span className="hidden sm:inline text-[#d4a054] font-mono text-[11px] font-normal">
                 1923–1924
               </span>
-            </p>
+            </h1>
           </div>
 
           {/* Desktop Stage Navigation Pills */}
           <nav
             aria-label="Etapy doświadczenia"
-            className="hidden lg:flex items-center gap-0.5 rounded-xl border border-white/10 bg-[#120e0b] p-1 flex-shrink-0"
+            className="hidden lg:flex items-center gap-1 rounded-xl border border-white/10 bg-[#120e0b] p-1 flex-shrink-0"
           >
             {STAGE_ORDER.map((st) => {
               const active = stage === st.id;
@@ -545,13 +720,15 @@ export default function Milionerzy1923Experience() {
                   key={st.id}
                   type="button"
                   onClick={() => goToStage(st.id)}
-                  className={`min-h-[32px] rounded-lg px-2 py-1 text-[11px] font-mono transition cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[44px] rounded-lg px-3 py-1.5 text-[11px] font-mono transition cursor-pointer whitespace-nowrap ${
                     active
                       ? "bg-[#d4a054] text-[#090706] font-bold"
                       : "text-[#c2b7a6] hover:text-white"
                   }`}
                 >
-                  <span className="opacity-65 mr-1">{st.stepNum}</span>
+                  <span className={`mr-1 ${active ? "text-[#090706]" : "text-[#d4a054]"}`}>
+                    {st.stepNum}
+                  </span>
                   {st.shortLabel}
                 </button>
               );
@@ -566,9 +743,9 @@ export default function Milionerzy1923Experience() {
                 setSourcesTab("mity");
                 setSourcesOpen(true);
               }}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-[#d4a054]/45 bg-[#d4a054]/10 px-2.5 py-1.5 text-[11px] font-mono text-[#f0c878] hover:bg-[#d4a054]/20 transition cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-[#d4a054]/45 bg-[#d4a054]/10 px-3 py-1.5 text-[11px] font-mono text-[#f0c878] hover:bg-[#d4a054]/20 transition cursor-pointer"
             >
-              <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
+              <BookOpen className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Skąd to wiemy?</span>
               <span className="sm:hidden">Źródła</span>
             </button>
@@ -579,56 +756,63 @@ export default function Milionerzy1923Experience() {
                 soundEngine.init();
                 setEnableWatchTicks((t) => !t);
               }}
-              className={`hidden sm:inline-flex min-h-[38px] items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-mono transition cursor-pointer ${
+              className={`hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-mono transition cursor-pointer ${
                 enableWatchTicks && !muted
                   ? "border-[#4ecdc4]/50 bg-[#4ecdc4]/15 text-[#7ee8e0]"
                   : "border-white/10 bg-white/5 text-[#c2b7a6] hover:text-white"
               }`}
               title="Włącz lub wyłącz mechaniczne tykanie wychwytu chronometru"
             >
-              <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="hidden xl:inline">Tykanie</span>
+              <Clock className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+              <span className="sr-only xl:not-sr-only xl:inline">Tykanie</span>
             </button>
 
             <button
               type="button"
               onClick={handleToggleMute}
-              className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-mono transition cursor-pointer ${
+              className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-mono transition cursor-pointer ${
                 muted
                   ? "border-red-500/40 bg-red-950/30 text-red-300"
                   : "border-white/15 bg-white/5 text-[#f3ede2] hover:border-[#d4a054]/50"
               }`}
-              aria-label={muted ? "Włącz dźwięk i głos" : "Wycisz dźwięk i głos"}
             >
               {muted ? (
-                <VolumeX className="w-3.5 h-3.5 flex-shrink-0" />
+                <VolumeX className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
               ) : (
-                <Volume2 className="w-3.5 h-3.5 text-[#f0c878] flex-shrink-0" />
+                <Volume2 className="w-4 h-4 text-[#f0c878] flex-shrink-0" aria-hidden="true" />
               )}
-              <span className="hidden xl:inline">{muted ? "Wyciszono" : "Dźwięk"}</span>
+              <span className="sr-only xl:not-sr-only xl:inline">
+                {muted ? "Włącz dźwięk" : "Wycisz dźwięk"}
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Mobile compact stage progress strip */}
-        <div className="lg:hidden flex items-center gap-1 overflow-x-auto px-3 pb-1.5 text-[10.5px] font-mono">
-          {STAGE_ORDER.map((st) => {
-            const active = stage === st.id;
-            return (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => goToStage(st.id)}
-                className={`min-h-[30px] flex-shrink-0 rounded-md px-2.5 py-1 transition cursor-pointer ${
-                  active
-                    ? "bg-[#d4a054] text-[#090706] font-bold"
-                    : "bg-white/5 text-[#c2b7a6]"
-                }`}
-              >
-                {st.stepNum} {st.shortLabel}
-              </button>
-            );
-          })}
+        {/* Mobile compact stage progress strip with right-edge scroll fade hint */}
+        <div className="lg:hidden relative">
+          <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-1.5 pr-8 text-[11px] font-mono">
+            {STAGE_ORDER.map((st) => {
+              const active = stage === st.id;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => goToStage(st.id)}
+                  className={`min-h-[44px] flex-shrink-0 rounded-lg px-3 py-1.5 transition cursor-pointer ${
+                    active
+                      ? "bg-[#d4a054] text-[#090706] font-bold"
+                      : "bg-white/5 text-[#c2b7a6]"
+                  }`}
+                >
+                  {st.stepNum} {st.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#08070a] to-transparent"
+          />
         </div>
 
         {/* Stage-gated Warsaw Stock Exchange Teletype Strip (Zero spoilers before YouDrawIt!) */}
@@ -671,7 +855,55 @@ export default function Milionerzy1923Experience() {
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-5 sm:py-9 space-y-7">
+      <main
+        className={`flex-1 mx-auto w-full max-w-6xl px-3.5 sm:px-6 ${
+          stage === "youdraw"
+            ? "py-2.5 sm:py-8 space-y-3 sm:space-y-7"
+            : "py-5 sm:py-9 space-y-7"
+        }`}
+      >
+        {/* Session Resume / Start Over Banner */}
+        {stage === "intro" && resumeStage && (
+          <section
+            aria-label="Zapisany postęp rozgrywki"
+            className="archival-frame rounded-2xl border border-[#4ecdc4]/40 bg-gradient-to-r from-[#0e1918] via-[#12100d] to-[#17120e] p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+          >
+            <div className="space-y-0.5">
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#4ecdc4] font-semibold">
+                Zapisany postęp w tej sesji
+              </p>
+              <p className="text-xs sm:text-sm text-[#f3ede2]">
+                Rola: <strong className="text-[#f0c878]">{currentPersona.title}</strong> · Etap:{" "}
+                <strong>
+                  {STAGE_ORDER.find((s) => s.id === resumeStage)?.shortLabel ?? resumeStage}
+                </strong>{" "}
+                · Ocalona siła nabywcza:{" "}
+                <strong className="font-mono text-[#4ecdc4]">{purchasingPowerPct}%</strong>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => goToStage(resumeStage)}
+                className="min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#d4a054] to-[#f0c878] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#090706] shadow-lg hover:brightness-110 transition cursor-pointer"
+              >
+                <span>Wznów grę</span>
+                <ArrowRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResetSimulation}
+                className="min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-mono text-[#e2dad0] hover:border-[#f0c878] hover:text-white transition cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+                <span>Zacznij od nowa</span>
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* =====================================================================
             ACT 0: INTRO — GABINET ŚWIADKA DZIEJÓW & WYBÓR TOŻSAMOŚCI 1923
            ===================================================================== */}
@@ -681,7 +913,7 @@ export default function Milionerzy1923Experience() {
             <section className="archival-frame relative overflow-hidden rounded-3xl bg-[#110d0a]">
               <div className="absolute inset-0">
                 <img
-                  src="/milionerzy-1923/scenes/scene-desk-chronometer.jpg"
+                  src="/milionerzy-1923/scenes/scene-desk-chronometer.webp"
                   alt="Świadek Dziejów nad mosiężnym chronometrem i banknotami marek polskich z 1923 roku"
                   className="h-full w-full object-cover object-center opacity-35"
                 />
@@ -701,12 +933,12 @@ export default function Milionerzy1923Experience() {
                     <span>Interaktywne Śledztwo i Symulacja · Warszawa 1923–1924</span>
                   </div>
 
-                  <h1
+                  <h2
                     className="text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.06] text-[#f3ede2]"
                     style={{ fontFamily: "var(--font-serif)" }}
                   >
                     Milionerzy <span className="text-[#f0c878]">bez Chleba</span>
-                  </h1>
+                  </h2>
 
                   <p className="text-sm sm:text-lg text-[#e2dad0] leading-relaxed max-w-2xl">
                     Jesienią 1923 roku każdy warszawiak nosił w kieszeni{" "}
@@ -760,7 +992,7 @@ export default function Milionerzy1923Experience() {
                   {/* Quick Above-the-Fold Role Picker + Primary CTA */}
                   <div className="pt-2 space-y-2.5">
                     <p className="text-[11px] font-mono uppercase tracking-wider text-[#d4a054]">
-                      Twoja rola startowa (kliknij poniżej po szczegóły stawek GUS):
+                      Twoja rola startowa (wybierz poniżej po szczegóły stawek GUS):
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {PERSONAS_1923.map((p) => {
@@ -773,7 +1005,7 @@ export default function Milionerzy1923Experience() {
                               soundEngine.windCrown();
                               setPersonaId(p.id);
                             }}
-                            className={`min-h-[40px] rounded-xl border px-3.5 py-1.5 text-xs font-mono transition cursor-pointer ${
+                            className={`min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-mono transition cursor-pointer ${
                               active
                                 ? "border-[#f0c878] bg-[#d4a054]/25 text-[#f0c878] font-bold shadow"
                                 : "border-white/15 bg-black/45 text-[#d6cec2] hover:border-[#d4a054]/50"
@@ -884,15 +1116,23 @@ export default function Milionerzy1923Experience() {
                           </span>
                         </div>
 
-                        <p className="text-xs text-[#c2b7a6] mt-2 font-mono">
-                          📍 {p.workplaceAndDistrict}
+                        <p className="flex items-start gap-1.5 text-xs text-[#c2b7a6] mt-2 font-mono">
+                          <MapPin
+                            className="w-3.5 h-3.5 text-[#d4a054] flex-shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>{p.workplaceAndDistrict}</span>
                         </p>
                         <p className="text-xs sm:text-sm text-[#e2dad0] mt-2.5 leading-relaxed">
                           {p.historicalDescription}
                         </p>
 
-                        <div className="mt-2.5 rounded-lg border border-[#4ecdc4]/25 bg-[#0b1414] px-3 py-2 text-[11px] font-mono text-[#7ee8e0]">
-                          ⚙ Cecha w grze: {p.gameplayTraitBadge}
+                        <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-[#4ecdc4]/25 bg-[#0b1414] px-3 py-2 text-[11px] font-mono text-[#7ee8e0]">
+                          <Wrench
+                            className="w-3.5 h-3.5 text-[#4ecdc4] flex-shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>Cecha w grze: {p.gameplayTraitBadge}</span>
                         </div>
 
                         {selected && (
@@ -961,10 +1201,11 @@ export default function Milionerzy1923Experience() {
             ACT 1: YOU DRAW IT — TEST INTUICJI + OŚ 1918–1924 GUS (PO ODSŁONIĘCIU)
            ===================================================================== */}
         {stage === "youdraw" && (
-          <div className="space-y-7">
+          <div className="space-y-3 sm:space-y-7">
             <SwiadekCompanionBar
               contextLabel="Krok 1 · Zderzenie Intuicji z Tabelami GUS"
               epistemicType="rekonstrukcja"
+              compactOnMobile={!curveRevealed}
               audioSrc={
                 curveRevealed ? "/milionerzy-1923/audio/swiadek-02-youdraw.mp3" : undefined
               }
@@ -1026,7 +1267,7 @@ export default function Milionerzy1923Experience() {
                     setTimelineIdx(Number(e.target.value));
                   }}
                   aria-label="Oś czasu cen w Warszawie od listopada 1918 do maja 1924"
-                  className="w-full h-4 rounded-lg appearance-none bg-[#231b13] accent-[#f0c878] cursor-ew-resize border border-[#d4a054]/30"
+                  className="w-full min-h-[44px] h-11 rounded-lg appearance-none bg-[#231b13] accent-[#f0c878] cursor-ew-resize border border-[#d4a054]/30 px-2"
                 />
 
                 <div className="flex justify-between text-[11px] font-mono text-[#c2b7a6] overflow-x-auto gap-1.5 pb-1">
@@ -1035,7 +1276,7 @@ export default function Milionerzy1923Experience() {
                       key={pt.id}
                       type="button"
                       onClick={() => setTimelineIdx(idx)}
-                      className={`min-h-[32px] px-2 py-1 rounded whitespace-nowrap cursor-pointer ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded-lg whitespace-nowrap cursor-pointer ${
                         idx === timelineIdx
                           ? "bg-[#d4a054]/25 text-[#f0c878] font-bold"
                           : "hover:text-white"
@@ -1131,7 +1372,7 @@ export default function Milionerzy1923Experience() {
                     <button
                       type="button"
                       onClick={() => setCalmReadingMode((c) => !c)}
-                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-mono text-[#c2b7a6] hover:text-white cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-[11px] font-mono text-[#c2b7a6] hover:text-white cursor-pointer"
                     >
                       {calmReadingMode ? (
                         <>
@@ -1381,8 +1622,12 @@ export default function Milionerzy1923Experience() {
                         >
                           Świadek Dziejów: „{currentChosenOption.swiadekCommentary}”
                         </p>
-                        <p className="mt-3 border-t border-white/10 pt-2.5 text-[11px] font-mono text-[#b5aa99] leading-relaxed">
-                          📚 {currentChosenOption.howDoWeKnowFootnote}
+                        <p className="mt-3 flex items-start gap-2 border-t border-white/10 pt-2.5 text-[11px] font-mono text-[#b5aa99] leading-relaxed">
+                          <BookOpen
+                            className="w-3.5 h-3.5 text-[#d4a054] flex-shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>{currentChosenOption.howDoWeKnowFootnote}</span>
                         </p>
                       </div>
 
@@ -1442,7 +1687,7 @@ export default function Milionerzy1923Experience() {
                   />
                   {!isTimeFrozen && (
                     <p className="mt-3 text-xs font-mono text-[#f0c878] animate-pulse">
-                      ↑ Kliknij tarczę lub koronkę chronometru powyżej
+                      ↑ Dotknij tarczy lub koronki chronometru powyżej
                     </p>
                   )}
                 </div>
@@ -1628,7 +1873,7 @@ export default function Milionerzy1923Experience() {
                 <div className="lg:col-span-5">
                   <div className="relative h-48 sm:h-52 w-full overflow-hidden rounded-2xl border border-[#d4a054]/30">
                     <img
-                      src="/milionerzy-1923/scenes/scene-bank-polski-1924.jpg"
+                      src="/milionerzy-1923/scenes/scene-bank-polski-1924.webp"
                       alt="Świadek Dziejów podczas subskrypcji akcji Banku Polskiego SA wiosną 1924 roku"
                       className="h-full w-full object-cover object-top"
                     />
@@ -1669,7 +1914,7 @@ export default function Milionerzy1923Experience() {
                             href={lever.eliPdfUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-mono text-[#4ecdc4] hover:underline"
+                            className="inline-flex items-center gap-1 min-h-[44px] px-2 text-[11px] font-mono text-[#4ecdc4] hover:underline"
                           >
                             <span>{lever.legalActCitation} (oryginalny PDF Sejmu)</span>
                             <ExternalLink className="w-3 h-3 flex-shrink-0" />
@@ -1741,7 +1986,7 @@ export default function Milionerzy1923Experience() {
                               max={10}
                               value={subscribedShares}
                               onChange={(e) => setSubscribedShares(Number(e.target.value))}
-                              className="w-full h-4 rounded-lg appearance-none bg-[#231b13] accent-[#f0c878] cursor-ew-resize"
+                              className="w-full min-h-[44px] h-11 rounded-lg appearance-none bg-[#231b13] accent-[#f0c878] cursor-ew-resize px-2"
                             />
                           </div>
                         )}
@@ -1835,7 +2080,7 @@ export default function Milionerzy1923Experience() {
                 <button
                   type="button"
                   onClick={handleResetSimulation}
-                  className="min-h-[42px] self-start inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-mono text-[#f0c878] hover:border-[#f0c878] cursor-pointer"
+                  className="min-h-[44px] self-start inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-mono text-[#f0c878] hover:border-[#f0c878] cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5 flex-shrink-0" />
                   <span>Rozegraj inną rolą z 1923 r.</span>
@@ -1984,6 +2229,143 @@ export default function Milionerzy1923Experience() {
             {/* Interactive 1923 vs 1924 vs 2026 Personal Wallet & Work-Time Mirror */}
             <WalletMirror2026 initialPersonaId={personaId} />
 
+            {/* YouTube Documentaries & Ecosystem Companion Cards (Stage 06 Finale) */}
+            <section
+              aria-labelledby="finale-synergy-heading"
+              className="archival-frame rounded-2xl bg-[#120e0b]/95 p-5 sm:p-8 space-y-5"
+            >
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.22em] text-[#f0c878]">
+                  <Youtube className="w-3.5 h-3.5 text-red-400 flex-shrink-0" aria-hidden="true" />
+                  <span>Kontynuuj śledztwo w ekosystemie Świadek Dziejów</span>
+                </span>
+                <h2
+                  id="finale-synergy-heading"
+                  className="text-2xl sm:text-3xl font-bold text-[#f3ede2] mt-1"
+                  style={{ fontFamily: "var(--font-serif)" }}
+                >
+                  Filmy dokumentalne o losach złotego i odbudowie Rzeczypospolitej
+                </h2>
+                <p className="text-xs sm:text-sm text-[#c2b7a6] mt-1 max-w-3xl">
+                  Zobacz, jak złoto zebrane przez obywateli w 1924 r. ewakuowano we wrześniu 1939 r.,
+                  jak Polacy przeszli przez hiperinflację przełomu 1989/1990 i jak rodziła się
+                  skarbowość niepodległej Polski po 1918 roku.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <a
+                  href="https://www.youtube.com/watch?v=1q1moyxiDPg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackOutboundYouTubeClick("1q1moyxiDPg")}
+                  className="group min-h-[64px] rounded-2xl border border-red-500/35 bg-gradient-to-br from-[#1d1010] to-[#0d0a08] p-4 sm:p-5 flex items-start justify-between gap-4 hover:border-[#f0c878] transition"
+                >
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider text-red-300 font-semibold">
+                      <Youtube className="w-3.5 h-3.5 text-red-400 flex-shrink-0" aria-hidden="true" />
+                      <span>Film na YouTube · @swiadek_dziejow</span>
+                    </span>
+                    <h3
+                      className="text-base sm:text-lg font-bold text-[#f3ede2] group-hover:text-[#f0c878] transition"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      Polska lat 90. — transformacja, hiperinflacja i denominacja 10 000 : 1
+                    </h3>
+                    <p className="text-xs text-[#c2b7a6] leading-relaxed">
+                      Jak wyglądało drugie w XX wieku starcie Polaków z pożarem pieniądza i wymiana
+                      starych milionów na nowe złote w 1995 roku.
+                    </p>
+                  </div>
+                  <ExternalLink
+                    className="w-4 h-4 text-[#f0c878] flex-shrink-0 mt-1"
+                    aria-hidden="true"
+                  />
+                </a>
+
+                <a
+                  href="https://www.youtube.com/watch?v=anmdb9GJ-8M"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackOutboundYouTubeClick("anmdb9GJ-8M")}
+                  className="group min-h-[64px] rounded-2xl border border-red-500/35 bg-gradient-to-br from-[#1b130d] to-[#0d0a08] p-4 sm:p-5 flex items-start justify-between gap-4 hover:border-[#f0c878] transition"
+                >
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider text-[#f0c878] font-semibold">
+                      <Youtube className="w-3.5 h-3.5 text-red-400 flex-shrink-0" aria-hidden="true" />
+                      <span>Film na YouTube · @swiadek_dziejow</span>
+                    </span>
+                    <h3
+                      className="text-base sm:text-lg font-bold text-[#f3ede2] group-hover:text-[#f0c878] transition"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      Złoto Banku Polskiego 1939 — dramatyczna ewakuacja kruszcu II RP
+                    </h3>
+                    <p className="text-xs text-[#c2b7a6] leading-relaxed">
+                      Dalsze losy rezerw kruszcowych instytucji powołanej przez Władysława Grabskiego
+                      wiosną 1924 roku — od Warszawy przez Rumunię i Bejrut aż do Sahary.
+                    </p>
+                  </div>
+                  <ExternalLink
+                    className="w-4 h-4 text-[#f0c878] flex-shrink-0 mt-1"
+                    aria-hidden="true"
+                  />
+                </a>
+
+                <a
+                  href="https://swiadek-dziejow.pl/artykuly-historyczne/11-listopada-1918-dlaczego-niepodleglosc-nie-narodzila-sie-w-jeden-dzien"
+                  onClick={() => trackEcoCrossNav("article-11-listopada-1918")}
+                  className="group min-h-[64px] rounded-2xl border border-[#4ecdc4]/30 bg-[#0b0e10] p-4 sm:p-5 flex items-start justify-between gap-4 hover:border-[#7ee8e0] transition"
+                >
+                  <div className="space-y-1.5">
+                    <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#4ecdc4] font-semibold">
+                      Esej źródłowy · Czytelnia Świadka Dziejów
+                    </span>
+                    <h3
+                      className="text-base sm:text-lg font-bold text-[#f3ede2] group-hover:text-[#7ee8e0] transition"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      11 listopada 1918 — dlaczego niepodległość nie narodziła się w jeden dzień
+                    </h3>
+                    <p className="text-xs text-[#c2b7a6] leading-relaxed">
+                      Pięć walut zaborczych, brak granic i geneza długu emisyjnego PKKP, który
+                      doprowadził do jesiennego przesilenia 1923 roku.
+                    </p>
+                  </div>
+                  <ArrowRight
+                    className="w-4 h-4 text-[#4ecdc4] flex-shrink-0 mt-1"
+                    aria-hidden="true"
+                  />
+                </a>
+
+                <a
+                  href="https://swiadek-dziejow.pl/historia-polski/niepodleglosc/"
+                  onClick={() => trackEcoCrossNav("hp-niepodleglosc")}
+                  className="group min-h-[64px] rounded-2xl border border-[#d4a054]/35 bg-[#100d0a] p-4 sm:p-5 flex items-start justify-between gap-4 hover:border-[#f0c878] transition"
+                >
+                  <div className="space-y-1.5">
+                    <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#d4a054] font-semibold">
+                      Interaktywna Oś Czasu · Historia Polski
+                    </span>
+                    <h3
+                      className="text-base sm:text-lg font-bold text-[#f3ede2] group-hover:text-[#f0c878] transition"
+                      style={{ fontFamily: "var(--font-serif)" }}
+                    >
+                      Odzyskanie niepodległości i budowa II Rzeczypospolitej
+                    </h3>
+                    <p className="text-xs text-[#c2b7a6] leading-relaxed">
+                      Przejdź do pełnego rozdziału o odbudowie państwa, unifikacji gospodarczej i
+                      reformach ustrojowych lat 1918–1926.
+                    </p>
+                  </div>
+                  <ArrowRight
+                    className="w-4 h-4 text-[#f0c878] flex-shrink-0 mt-1"
+                    aria-hidden="true"
+                  />
+                </a>
+              </div>
+            </section>
+
             {/* Embedded Primary Sources, Myths & Archival Credits */}
             <section className="archival-frame rounded-2xl bg-[#120e0b]/95 p-5 sm:p-8 space-y-5">
               <div>
@@ -2016,43 +2398,53 @@ export default function Milionerzy1923Experience() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
-            <a href="https://swiadek-dziejow.pl" className="hover:text-[#f0c878] transition">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-[11px]">
+            <a
+              href="https://swiadek-dziejow.pl"
+              onClick={() => trackEcoCrossNav("footer-home")}
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#f0c878] transition"
+            >
               Strona główna
             </a>
             <a
               href="https://swiadek-dziejow.pl/historia-polski/"
-              className="hover:text-[#f0c878] transition"
+              onClick={() => trackEcoCrossNav("footer-historia-polski")}
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#f0c878] transition"
             >
               Oś Historii Polski
             </a>
             <a
               href="https://swiadek-dziejow.pl/historia-technologii"
-              className="hover:text-[#f0c878] transition"
+              onClick={() => trackEcoCrossNav("footer-historia-technologii")}
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#f0c878] transition"
             >
               Drzewo Technologii
             </a>
             <a
-              href="https://atlas.swiadek-dziejow.pl"
-              className="hover:text-[#f0c878] transition"
+              href="https://atlas.swiadek-dziejow.pl/?event=polish-independence"
+              onClick={() => trackEcoCrossNav("footer-atlas")}
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#f0c878] transition"
             >
               Atlas 3D
             </a>
             <a
               href="https://swiadek-dziejow.pl/wielki-trebusz"
-              className="hover:text-[#f0c878] transition"
+              onClick={() => trackEcoCrossNav("footer-wielki-trebusz")}
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#f0c878] transition"
             >
               Wielki Trebusz 3D
             </a>
             <a
               href="https://swiadek-dziejow.pl/warsztat-historyczny"
-              className="hover:text-[#f0c878] transition"
+              onClick={() => trackEcoCrossNav("footer-warsztat")}
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#f0c878] transition"
             >
               Warsztat Historyczny
             </a>
             <a
               href="https://swiadek-dziejow.pl/artykuly-historyczne"
-              className="hover:text-[#f0c878] transition"
+              onClick={() => trackEcoCrossNav("footer-artykuly")}
+              className="min-h-[44px] inline-flex items-center px-2 hover:text-[#f0c878] transition"
             >
               Artykuły
             </a>
@@ -2060,7 +2452,8 @@ export default function Milionerzy1923Experience() {
               href="https://www.youtube.com/@swiadek_dziejow"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#d4a054] hover:text-[#f0c878] transition"
+              onClick={() => trackOutboundYouTubeClick("@swiadek_dziejow")}
+              className="min-h-[44px] inline-flex items-center px-2 text-[#d4a054] hover:text-[#f0c878] transition"
             >
               YouTube Świadek Dziejów ↗
             </a>

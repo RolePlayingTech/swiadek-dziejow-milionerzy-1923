@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Space_Grotesk, JetBrains_Mono } from "next/font/google";
-import Script from "next/script";
 import { CANONICAL_URL } from "@/lib/challengeCodec";
 import "./globals.css";
 
@@ -8,30 +7,52 @@ const playfair = Playfair_Display({
   variable: "--font-serif",
   subsets: ["latin", "latin-ext"],
   display: "swap",
-  weight: ["400", "600", "700", "800"],
+  preload: false,
+  weight: ["700"],
 });
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-body",
   subsets: ["latin", "latin-ext"],
   display: "swap",
-  weight: ["300", "400", "500", "600", "700"],
+  preload: true,
+  weight: ["400", "600", "700"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin", "latin-ext"],
   display: "swap",
-  weight: ["400", "500", "700"],
+  preload: false,
+  weight: ["500", "700"],
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: "#08070a",
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://swiadek-dziejow.pl"),
   title: "Milionerzy bez Chleba: Gorączka 1923–1924 | Świadek Dziejów",
   description:
-    "Interaktywne doświadczenie historyczne Świadka Dziejów. Sprawdź, czy przetrwasz warszawską hiperinflację 35 715% z jesieni 1923 r., zatrzymaj prasy drukarskie z Władysława Grabskiego i przelicz swój dzisiejszy portfel na złotego w parytecie złota z 1924 r.",
-  alternates: {
-    canonical: CANONICAL_URL,
+    "Symulator warszawskiej hiperinflacji 35 715% (1923) i reformy walutowej Władysława Grabskiego (1924) na pierwotnych danych GUS | Świadek Dziejów.",
+  robots: {
+    index: true,
+    follow: true,
+    "max-image-preview": "large",
+    "max-snippet": -1,
+    "max-video-preview": -1,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
   openGraph: {
     title: "Milionerzy bez Chleba: Gorączka 1923–1924 | Świadek Dziejów",
@@ -63,6 +84,19 @@ const STRUCTURED_DATA_JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "https://swiadek-dziejow.pl/#organization",
+      name: "Świadek Dziejów",
+      url: "https://swiadek-dziejow.pl/",
+      sameAs: ["https://www.youtube.com/@swiadek_dziejow"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://swiadek-dziejow.pl/#website",
+      name: "Świadek Dziejów",
+      url: "https://swiadek-dziejow.pl/",
+    },
+    {
       "@type": "WebApplication",
       "@id": `${CANONICAL_URL}#webapp`,
       name: "Milionerzy bez Chleba: Gorączka 1923–1924",
@@ -72,24 +106,10 @@ const STRUCTURED_DATA_JSON_LD = {
       operatingSystem: "All",
       isAccessibleForFree: true,
       description:
-        "Interaktywny symulator historyczny warszawskiej hiperinflacji 35 715% (1923–1924) oraz reformy walutowej Władysława Grabskiego oparty na danych pierwotnych GUS i Dziennika Ustaw RP.",
-      author: {
-        "@type": "Organization",
-        name: "Świadek Dziejów",
-        url: "https://swiadek-dziejow.pl/",
-        sameAs: ["https://www.youtube.com/@swiadek_dziejow"],
-      },
-      publisher: {
-        "@type": "Organization",
-        name: "Świadek Dziejów",
-        url: "https://swiadek-dziejow.pl/",
-        sameAs: ["https://www.youtube.com/@swiadek_dziejow"],
-      },
-      isPartOf: {
-        "@type": "WebSite",
-        name: "Świadek Dziejów",
-        url: "https://swiadek-dziejow.pl/",
-      },
+        "Symulator warszawskiej hiperinflacji 35 715% (1923) i reformy walutowej Władysława Grabskiego (1924) na pierwotnych danych GUS | Świadek Dziejów.",
+      author: { "@id": "https://swiadek-dziejow.pl/#organization" },
+      publisher: { "@id": "https://swiadek-dziejow.pl/#organization" },
+      isPartOf: { "@id": "https://swiadek-dziejow.pl/#website" },
     },
     {
       "@type": "LearningResource",
@@ -107,16 +127,9 @@ const STRUCTURED_DATA_JSON_LD = {
       ],
       temporalCoverage: "1918/1924",
       isAccessibleForFree: true,
-      author: {
-        "@type": "Organization",
-        name: "Świadek Dziejów",
-        url: "https://swiadek-dziejow.pl/",
-      },
-      isPartOf: {
-        "@type": "WebSite",
-        name: "Świadek Dziejów",
-        url: "https://swiadek-dziejow.pl/",
-      },
+      author: { "@id": "https://swiadek-dziejow.pl/#organization" },
+      publisher: { "@id": "https://swiadek-dziejow.pl/#organization" },
+      isPartOf: { "@id": "https://swiadek-dziejow.pl/#website" },
     },
   ],
 };
@@ -141,10 +154,6 @@ export default function RootLayout({
       >
         <div className="film-grain" aria-hidden="true" />
         {children}
-        <Script
-          src="https://app.mumro.io/api/website-analytics/script.js?p=wa_DRu7oiXMoXiW117JsnANN4fb"
-          strategy="afterInteractive"
-        />
       </body>
     </html>
   );
