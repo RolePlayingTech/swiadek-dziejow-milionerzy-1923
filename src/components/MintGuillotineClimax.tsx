@@ -17,9 +17,9 @@ interface MintGuillotineClimaxProps {
 
 export default function MintGuillotineClimax({
   savedMkpMillions,
-  zloty1924RewersImage = "/milionerzy-1923/archiwum/moneta-2-zlote-1924-rewers.png",
-  zloty1924AwersImage = "/milionerzy-1923/archiwum/moneta-2-zlote-1924-awers.png",
-  zloty1924NoteImage = "/milionerzy-1923/archiwum/banknot-1-zloty-1924.jpg",
+  zloty1924RewersImage = "/milionerzy-1923/archiwum/moneta-2-zlote-1924-rewers.webp",
+  zloty1924AwersImage = "/milionerzy-1923/archiwum/moneta-2-zlote-1924-awers.webp",
+  zloty1924NoteImage = "/milionerzy-1923/archiwum/banknot-1-zloty-1924.webp",
   banknote1923Image,
   isFeminine = false,
   onMinted,
@@ -70,15 +70,15 @@ export default function MintGuillotineClimax({
 
   return (
     <div className="archival-frame relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#17120e] via-[#0e0b09] to-[#12161b] p-5 sm:p-8">
-      {/* Eager preloader so coin obverse/reverse & 1924 note appear in 0ms upon pulling the guillotine */}
+      {/* Preload lightweight WebP coin obverse/reverse & 1924 note when Stage 05 mounts */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0"
       >
-        <img src={zloty1924RewersImage} alt="" loading="eager" decoding="sync" />
-        <img src={zloty1924AwersImage} alt="" loading="eager" decoding="sync" />
+        <img src={zloty1924RewersImage} alt="" loading="lazy" decoding="async" />
+        <img src={zloty1924AwersImage} alt="" loading="lazy" decoding="async" />
         {zloty1924NoteImage && (
-          <img src={zloty1924NoteImage} alt="" loading="eager" decoding="sync" />
+          <img src={zloty1924NoteImage} alt="" loading="lazy" decoding="async" />
         )}
       </div>
 
@@ -180,7 +180,7 @@ export default function MintGuillotineClimax({
                     soundEngine.windCrown();
                     setCoinSide((s) => (s === "rewers" ? "awers" : "rewers"));
                   }}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full border border-slate-300/35 bg-white/5 px-3.5 py-1 text-[11px] font-mono text-slate-200 hover:border-[#f0c878] hover:text-[#f0c878] transition cursor-pointer"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full border border-slate-300/35 bg-white/5 px-4 py-2 text-[11px] font-mono text-slate-200 hover:border-[#f0c878] hover:text-[#f0c878] transition cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3 flex-shrink-0" />
                   <span>
@@ -244,15 +244,15 @@ export default function MintGuillotineClimax({
             onPointerUp={handleSliderRelease}
             onTouchEnd={handleSliderRelease}
             aria-label="Dźwignia wymiany walutowej — 1 800 000 marek polskich za 1 złotego"
-            className="w-full h-5 rounded-lg appearance-none bg-[#241c14] accent-[#f0c878] cursor-ew-resize border border-[#d4a054]/45"
+            className="w-full min-h-[44px] h-11 rounded-lg appearance-none bg-[#241c14] accent-[#f0c878] cursor-ew-resize border border-[#d4a054]/45 px-2"
           />
           <div className="mt-3 text-center">
             <button
               type="button"
               onClick={() => handleSliderChange(100)}
-              className="min-h-[40px] px-3 text-xs font-mono text-[#c2b7a6] hover:text-[#f0c878] underline underline-offset-4 cursor-pointer"
+              className="min-h-[44px] px-4 text-xs font-mono text-[#c2b7a6] hover:text-[#f0c878] underline underline-offset-4 cursor-pointer"
             >
-              Lub zatwierdź wymianę jednym kliknięciem
+              Lub zatwierdź wymianę jednym dotknięciem
             </button>
           </div>
         </div>

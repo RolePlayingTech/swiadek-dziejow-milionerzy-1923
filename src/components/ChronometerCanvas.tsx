@@ -42,10 +42,22 @@ export default function ChronometerCanvas({
     if (!ctx) return;
 
     let rafId = 0;
+    let isRunning = false;
     let lastTime = performance.now();
 
-    const render = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const shouldAnimate = () =>
+      bpm > 0 &&
+      mode !== "frozen" &&
+      !prefersReducedMotion &&
+      (typeof document === "undefined" || !document.hidden);
+
+    const drawFrame = (now: number, advancePhysics: boolean) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -62,9 +74,8 @@ export default function ChronometerCanvas({
       const cy = size / 2 + 8;
       const r = size * 0.41;
 
-      // Advance clockwork physics
-      const beatsPerSec = bpm / 60;
-      if (bpm > 0 && mode !== "frozen") {
+      if (advancePhysics && bpm > 0 && mode !== "frozen") {
+        const beatsPerSec = bpm / 60;
         stateRef.current.angle += dt * beatsPerSec * (Math.PI / 15);
         stateRef.current.balancePhase += dt * beatsPerSec * Math.PI * 2;
 
@@ -119,7 +130,6 @@ export default function ChronometerCanvas({
       ctx.roundRect(crownX, crownY, crownW, crownH, 3);
       ctx.fill();
 
-      // Crown knurling grooves
       ctx.strokeStyle = "rgba(15, 10, 6, 0.55)";
       ctx.lineWidth = 1;
       for (let gx = crownX + 3; gx < crownX + crownW - 2; gx += 3) {
@@ -189,7 +199,6 @@ export default function ChronometerCanvas({
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // Oscillating balance wheel inside escapement aperture
       const swing = Math.sin(stateRef.current.balancePhase) * 0.85;
       ctx.save();
       ctx.translate(escX, escY);
@@ -206,35 +215,17 @@ export default function ChronometerCanvas({
         ctx.lineTo(Math.cos(sa) * escR * 0.76, Math.sin(sa) * escR * 0.76);
         ctx.stroke();
       }
-      // Ruby jewel bearing
       ctx.fillStyle = "#e11d48";
       ctx.beginPath();
       ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Dial Typography
-      ctx.fillStyle = "rgba(240, 200, 120, 0.85)";
-      ctx.font = `600 ${Math.round(size * 0.042)}px sans-serif`;
-      ctx.textAlign = "center";
-      ctx.fillText("ŚWIADEK DZIEJÓW", cx, cy - dialR * 0.36);
-
-      ctx.fillStyle =
-        mode === "fever"
-          ? "#ff7a59"
-          : mode === "frozen"
-          ? "#7ee8e0"
-          : mode === "silver"
-          ? "#e2e8f0"
-          : "#b5aa99";
-      ctx.font = `700 ${Math.round(size * 0.048)}px monospace`;
-      ctx.fillText(dateLabel, cx, cy - dialR * 0.17);
-
-      // Hour & Minute hands
+      // Draw Hour, Minute & Second hands UNDER the recessed enamel cartouche plaque
+      // so rotating hands never obscure "ŚWIADEK DZIEJÓW" or dateLabel ("GORĄCZKA · KROK 1/4")!
       const hourAngle = stateRef.current.angle * 0.15 - Math.PI / 3;
       const minAngle = stateRef.current.angle - Math.PI / 6;
 
-      // Hour hand
       ctx.strokeStyle = mode === "silver" ? "#e2e8f0" : "#e6be74";
       ctx.lineWidth = 3.2;
       ctx.lineCap = "round";
@@ -246,7 +237,6 @@ export default function ChronometerCanvas({
       );
       ctx.stroke();
 
-      // Minute hand
       ctx.lineWidth = 2.1;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -256,7 +246,6 @@ export default function ChronometerCanvas({
       );
       ctx.stroke();
 
-      // Second / Fever needle
       const secAngle = stateRef.current.angle * 6 - Math.PI / 2;
       ctx.strokeStyle =
         mode === "fever"
@@ -284,12 +273,76 @@ export default function ChronometerCanvas({
       ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
       ctx.fill();
 
+      // Enamel Nameplate Cartouche ABOVE hands (100% legible at any hand angle!)
+      const plaqueW = dialR * 1.34;
+      const plaqueH = dialR * 0.38;
+      const plaqueX = cx - plaqueW / 2;
+      const plaqueY = cy - dialR * 0.5;
+      ctx.fillStyle = "rgba(11, 9, 7, 0.9)";
+      ctx.strokeStyle =
+        mode === "fever"
+          ? "rgba(255, 122, 89, 0.45)"
+          : mode === "frozen"
+          ? "rgba(78, 205, 196, 0.45)"
+          : "rgba(212, 160, 84, 0.42)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(plaqueX, plaqueY, plaqueW, plaqueH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(240, 200, 120, 0.92)";
+      ctx.font = `600 ${Math.max(8, Math.round(size * 0.039))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("ŚWIADEK DZIEJÓW", cx, plaqueY + plaqueH * 0.41, plaqueW - 10);
+
+      ctx.fillStyle =
+        mode === "fever"
+          ? "#ff8a6c"
+          : mode === "frozen"
+          ? "#7ee8e0"
+          : mode === "silver"
+          ? "#e2e8f0"
+          : "#dfd6c7";
+      ctx.font = `700 ${Math.max(9, Math.round(size * 0.044))}px monospace`;
+      ctx.fillText(dateLabel, cx, plaqueY + plaqueH * 0.81, plaqueW - 10);
+
       ctx.restore();
-      rafId = requestAnimationFrame(render);
     };
 
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
+    const tickLoop = (now: number) => {
+      if (!shouldAnimate()) {
+        isRunning = false;
+        drawFrame(now, false);
+        return;
+      }
+      drawFrame(now, true);
+      rafId = requestAnimationFrame(tickLoop);
+    };
+
+    const syncLoopState = () => {
+      if (shouldAnimate()) {
+        if (!isRunning) {
+          isRunning = true;
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(tickLoop);
+        }
+      } else {
+        if (isRunning) {
+          cancelAnimationFrame(rafId);
+          isRunning = false;
+        }
+        drawFrame(performance.now(), false);
+      }
+    };
+
+    syncLoopState();
+    document.addEventListener("visibilitychange", syncLoopState);
+    return () => {
+      document.removeEventListener("visibilitychange", syncLoopState);
+      cancelAnimationFrame(rafId);
+      isRunning = false;
+    };
   }, [bpm, mode, dateLabel, size, enableAudioTicks]);
 
   return (
@@ -298,13 +351,13 @@ export default function ChronometerCanvas({
         <button
           type="button"
           onClick={onCrownAction}
-          className={`group relative z-10 mb-1 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.16em] uppercase transition-all cursor-pointer ${
+          className={`group relative z-10 mb-1.5 inline-flex items-center gap-2 min-h-[44px] rounded-full border px-4 py-2 text-[11px] font-semibold tracking-[0.16em] uppercase transition-all cursor-pointer ${
             crownPulse
               ? "border-[#f0c878] bg-[#d4a054]/20 text-[#f0c878] shadow-[0_0_24px_rgba(212,160,84,0.45)] animate-pulse"
               : "border-white/15 bg-white/5 text-[#d4a054] hover:border-[#f0c878]/60 hover:bg-[#d4a054]/15"
           }`}
         >
-          <span className="inline-block h-2 w-2 rounded-full bg-current" />
+          <span className="inline-block h-2 w-2 rounded-full bg-current" aria-hidden="true" />
           <span>{crownLabel}</span>
         </button>
       )}
@@ -313,12 +366,13 @@ export default function ChronometerCanvas({
         onClick={onCrownAction}
         style={{ width: `${size}px`, height: `${size}px` }}
         className={onCrownAction ? "cursor-pointer" : ""}
+        role="img"
         aria-label={`Chronometr Świadka Dziejów — ${dateLabel}, tempo ${bpm} uderzeń na minutę`}
       />
       <div className="mt-1 flex items-center gap-2 text-[10px] tracking-[0.22em] uppercase text-[#b5aa99]">
         <span>
           {mode === "frozen"
-            ? "CZAS ZATRZYMANY"
+            ? "CZAS ZATRZYMANY · 0 BPM"
             : mode === "silver"
             ? `RYTM KRUSZCU · ${bpm} BPM`
             : `TĘTNO RYNKU · ${bpm} BPM`}

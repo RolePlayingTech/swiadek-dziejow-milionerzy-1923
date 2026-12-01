@@ -76,7 +76,7 @@ export default function CafeBillWidget({
           <span>RAZEM DO ZAPŁATY:</span>
           <span
             className={
-              surchargeCount > 0 ? "line-through text-[#7c6f60] decoration-purple-700 decoration-2" : ""
+              surchargeCount > 0 ? "line-through text-[#594c3d] decoration-purple-700 decoration-2" : ""
             }
           >
             {baseTotal.toLocaleString("pl-PL")} mkp
@@ -88,7 +88,7 @@ export default function CafeBillWidget({
             <span>Korekta giełdowa 13:15 (+35%):</span>
             <span
               className={
-                surchargeCount >= 2 ? "line-through opacity-60 decoration-red-700 decoration-2" : ""
+                surchargeCount >= 2 ? "line-through text-[#4a2b52] decoration-red-700 decoration-2" : ""
               }
             >
               {firstJump.toLocaleString("pl-PL")} mkp
@@ -123,7 +123,7 @@ export default function CafeBillWidget({
             });
             setSecondsLeft(4);
           }}
-          className="min-h-[32px] px-1.5 underline font-semibold text-purple-900 hover:text-black cursor-pointer"
+          className="min-h-[44px] px-2.5 underline font-semibold text-purple-900 hover:text-black cursor-pointer"
         >
           {surchargeCount >= 2 ? "Zresetuj rachunek" : "Podbij kurs teraz"}
         </button>
