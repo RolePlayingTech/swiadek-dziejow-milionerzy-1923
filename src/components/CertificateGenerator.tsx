@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Share2, Check, Sparkles, UserCheck } from "lucide-react";
+import { CANONICAL_URL, sanitizeSigner } from "@/lib/challengeCodec";
 
 export interface CertificateData {
   personaTitle: string;
@@ -18,6 +19,10 @@ export interface CertificateData {
   percentileBeat: number;
   shoesHoursNov1923: number;
   rentHoursNov1923: number;
+  runId?: string;
+  initialShareUrl?: string | null;
+  guessedJan1924BreadMkp?: number;
+  chosePkoTrap?: boolean;
 }
 
 function drawGuillocheBorder(
@@ -58,20 +63,67 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [aspect, setAspect] = useState<"4:5" | "9:16">("4:5");
   const [signerName, setSignerName] = useState<string>("");
+  const [customSigned, setCustomSigned] = useState<{
+    signer: string;
+    url: string;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const cleanSigner = signerName.trim().slice(0, 28);
+  const cleanSigner = sanitizeSigner(signerName) ?? "";
+
+  // Re-sign HMAC challenge token via deduplicated runId when valid signerName is entered
+  useEffect(() => {
+    if (!cleanSigner || !data.runId) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch("/milionerzy-1923/api/stats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          runId: data.runId,
+          personaId: data.personaId,
+          savedPurchasingPowerPct: Math.round(data.savedPct),
+          guessedJan1924BreadMkp: data.guessedJan1924BreadMkp ?? 60_000,
+          chosePkoTrap: Boolean(data.chosePkoTrap),
+          subscribedShares: data.subscribedShares,
+          zloty1924Equivalent: Math.round(data.zloty1924Equivalent),
+          archetype: data.archetypeTitle,
+          signerName: cleanSigner,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (res && typeof res.shareUrl === "string") {
+            setCustomSigned({ signer: cleanSigner, url: res.shareUrl });
+          }
+        })
+        .catch(() => {});
+    }, 450);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    cleanSigner,
+    data.runId,
+    data.personaId,
+    data.savedPct,
+    data.guessedJan1924BreadMkp,
+    data.chosePkoTrap,
+    data.subscribedShares,
+    data.zloty1924Equivalent,
+    data.archetypeTitle,
+  ]);
 
   const shareUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/milionerzy-1923?p=${encodeURIComponent(
-          data.personaId
-        )}&s=${Math.round(data.savedPct)}&zl=${Math.round(
-          data.zloty1924Equivalent
-        )}&a=${encodeURIComponent(data.archetypeTitle)}${
-          cleanSigner ? `&n=${encodeURIComponent(cleanSigner)}` : ""
-        }`
-      : "https://swiadek-dziejow.pl/milionerzy-1923";
+    (cleanSigner && customSigned?.signer === cleanSigner ? customSigned.url : null) ||
+    data.initialShareUrl ||
+    CANONICAL_URL;
 
   const drawCertificate = useCallback(() => {
     const canvas = canvasRef.current;
@@ -438,7 +490,7 @@ export default function CertificateGenerator({ data }: { data: CertificateData }
 
           <div className="rounded-lg border border-white/10 bg-black/40 p-3">
             <p className="text-[10.5px] font-mono uppercase tracking-wider text-[#c2b7a6] mb-1">
-              Twój link wyzwania z dynamiczną kartą OpenGraph:
+              Twój podpisany kryptograficznie link wyzwania (OpenGraph):
             </p>
             <p className="text-xs font-mono text-[#4ecdc4] break-all select-all">{shareUrl}</p>
           </div>

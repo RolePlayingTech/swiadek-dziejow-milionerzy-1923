@@ -3,6 +3,10 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  decodeChallengeForClient,
+  isAllowedPersona,
+} from "@/lib/challengeCodec";
+import {
   ARCHIVAL_ASSETS,
   GRABSKI_LEVERS_1924,
   INFLATION_TIMELINE,
@@ -94,35 +98,23 @@ function IncomingChallengeSync({
   onSelectPersona: (p: PersonaId) => void;
 }) {
   const searchParams = useSearchParams();
-  const challengedPersona = searchParams.get("p");
-  const challengedSaved = searchParams.get("s");
-  const challengedZloty = searchParams.get("zl");
-  const challengedArch = searchParams.get("a");
-  const challengedName = searchParams.get("n");
+  const parsedChallenge = useMemo(
+    () => decodeChallengeForClient(searchParams),
+    [searchParams]
+  );
+  const directPersonaParam = searchParams.get("p");
+  const targetPersona = parsedChallenge?.p ?? (isAllowedPersona(directPersonaParam) ? directPersonaParam : null);
   const appliedRef = useRef(false);
 
   useEffect(() => {
     if (appliedRef.current) return;
-    if (
-      challengedPersona &&
-      ["slusarz", "nauczycielka", "subiekt", "kolejarz"].includes(challengedPersona)
-    ) {
+    if (targetPersona) {
       appliedRef.current = true;
-      onSelectPersona(challengedPersona as PersonaId);
+      onSelectPersona(targetPersona);
     }
-  }, [challengedPersona, onSelectPersona]);
+  }, [targetPersona, onSelectPersona]);
 
-  if (!challengedSaved) return null;
-
-  const parsedSaved = Number(challengedSaved);
-  const safeSaved = Number.isFinite(parsedSaved)
-    ? Math.max(0, Math.min(160, Math.round(parsedSaved)))
-    : 0;
-  const parsedZl = Number(challengedZloty || "0");
-  const safeZl = Number.isFinite(parsedZl)
-    ? Math.max(0, Math.min(50000, Math.round(parsedZl)))
-    : 0;
-  const matchedPersona = PERSONAS_1923.find((p) => p.id === challengedPersona);
+  if (!parsedChallenge) return null;
 
   return (
     <div className="bg-gradient-to-r from-[#261a0b] via-[#1c140b] to-[#261a0b] border-b border-[#f0c878]/35 px-4 py-2 text-center text-xs sm:text-sm">
@@ -130,12 +122,11 @@ function IncomingChallengeSync({
         <Award className="w-4 h-4 text-[#f0c878] flex-shrink-0" />
         <span>
           Wyzwanie historyczne:{" "}
-          <strong>{challengedName ? challengedName.slice(0, 28) : "Twój znajomy"}</strong>
-          {matchedPersona ? ` (jako ${matchedPersona.title})` : ""} zachował(a){" "}
-          <strong className="font-mono text-[#f0c878]">{safeSaved}% siły nabywczej</strong>
-          {safeZl > 0 ? ` (${safeZl} zł w parytecie złota 1924)` : ""}
-          {challengedArch ? ` · „${challengedArch.slice(0, 48)}”` : ""}. Sprawdź, czy pobijesz ten
-          wynik!
+          <strong>{parsedChallenge.n ?? "Twój znajomy"}</strong>
+          {` (jako ${parsedChallenge.roleLabel})`} zachował(a){" "}
+          <strong className="font-mono text-[#f0c878]">{parsedChallenge.s}% siły nabywczej</strong>
+          {parsedChallenge.zl > 0 ? ` (${parsedChallenge.zl} zł w parytecie złota 1924)` : ""}
+          {` · „${parsedChallenge.archetypeTitle}”`}. Sprawdź, czy pobijesz ten wynik!
         </span>
       </span>
     </div>
@@ -182,7 +173,10 @@ export default function Milionerzy1923Experience() {
 
   // Stage 5: Community ledger telemetry
   const [communityStats, setCommunityStats] = useState<CommunityStatsResponse | null>(null);
+  const [activeRunId, setActiveRunId] = useState<string>("");
+  const [signedShareUrl, setSignedShareUrl] = useState<string | null>(null);
   const hasSubmittedRunRef = useRef<boolean>(false);
+  const runIdRef = useRef<string>("");
 
   const currentPersona = useMemo(
     () => PERSONAS_1923.find((p) => p.id === personaId) ?? PERSONAS_1923[0],
@@ -250,22 +244,45 @@ export default function Milionerzy1923Experience() {
   useEffect(() => {
     if (stage !== "finale" || !completedAllDilemmas || hasSubmittedRunRef.current) return;
     hasSubmittedRunRef.current = true;
+    if (!runIdRef.current) {
+      runIdRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `run_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+    }
+    const currentRunId = runIdRef.current;
+    setActiveRunId(currentRunId);
+
     const arch = resolveSurvivalArchetype(purchasingPowerPct);
+    const zlotyBase = currentPersona.payJun1924Zloty * (purchasingPowerPct / 100);
+    const savedMillions = Math.max(
+      22,
+      Math.round((zlotyBase * REFORM_PARITY_1924.mkpPerZloty) / 1_000_000)
+    );
+    const zlotyEq = Math.max(
+      12,
+      Math.round((savedMillions * 1_000_000) / REFORM_PARITY_1924.mkpPerZloty)
+    );
 
     fetch("/milionerzy-1923/api/stats", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        runId: currentRunId,
         personaId,
         savedPurchasingPowerPct: Math.round(purchasingPowerPct),
         guessedJan1924BreadMkp,
         chosePkoTrap,
         subscribedShares,
+        zloty1924Equivalent: zlotyEq,
         archetype: arch.title,
       }),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
+        if (res && typeof res.shareUrl === "string") {
+          setSignedShareUrl(res.shareUrl);
+        }
         if (res && typeof res.totalRuns === "number") {
           setCommunityStats((prev) => ({
             totalRuns: res.totalRuns,
@@ -283,6 +300,7 @@ export default function Milionerzy1923Experience() {
     stage,
     completedAllDilemmas,
     personaId,
+    currentPersona.payJun1924Zloty,
     purchasingPowerPct,
     guessedJan1924BreadMkp,
     chosePkoTrap,
@@ -376,6 +394,9 @@ export default function Milionerzy1923Experience() {
     setActivatedLevers({});
     setSubscribedShares(2);
     hasSubmittedRunRef.current = false;
+    runIdRef.current = "";
+    setActiveRunId("");
+    setSignedShareUrl(null);
     goToStage("intro", "/milionerzy-1923/audio/swiadek-01-intro.mp3");
   };
 
@@ -1953,6 +1974,10 @@ export default function Milionerzy1923Experience() {
                 percentileBeat,
                 shoesHoursNov1923,
                 rentHoursNov1923,
+                runId: activeRunId || undefined,
+                initialShareUrl: signedShareUrl,
+                guessedJan1924BreadMkp,
+                chosePkoTrap,
               }}
             />
 
@@ -2002,7 +2027,7 @@ export default function Milionerzy1923Experience() {
               Oś Historii Polski
             </a>
             <a
-              href="https://swiadek-dziejow.pl/historia-technologii/"
+              href="https://swiadek-dziejow.pl/historia-technologii"
               className="hover:text-[#f0c878] transition"
             >
               Drzewo Technologii
@@ -2014,13 +2039,25 @@ export default function Milionerzy1923Experience() {
               Atlas 3D
             </a>
             <a
+              href="https://swiadek-dziejow.pl/wielki-trebusz"
+              className="hover:text-[#f0c878] transition"
+            >
+              Wielki Trebusz 3D
+            </a>
+            <a
+              href="https://swiadek-dziejow.pl/warsztat-historyczny"
+              className="hover:text-[#f0c878] transition"
+            >
+              Warsztat Historyczny
+            </a>
+            <a
               href="https://swiadek-dziejow.pl/artykuly-historyczne"
               className="hover:text-[#f0c878] transition"
             >
               Artykuły
             </a>
             <a
-              href="https://www.youtube.com/@roleplayinglife_0x"
+              href="https://www.youtube.com/@swiadek_dziejow"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#d4a054] hover:text-[#f0c878] transition"
